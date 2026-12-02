@@ -67,8 +67,7 @@ body {
   overflow-x: hidden;
   transition: background-color .9s ease, color .9s ease;
 }
-body:has([data-vista="inicio"]:not([hidden])),
-body:has([data-vista="coleccion"]:not([hidden])) {
+body:has([data-vista="inicio"]:not([hidden])) {
   --bg: #2b2b2b;
   --bg-2: #2b2b2b;
   --ink: #f2ede5;
@@ -79,6 +78,17 @@ body:has([data-vista="coleccion"]:not([hidden])) {
   --accent: #c0a36a;
   --accent-soft: #454038;
   color-scheme: dark;
+}
+body:has([data-vista="coleccion"]:not([hidden])) {
+  --bg: #fff;
+  --bg-2: #fff;
+  --ink: #2b2b2b;
+  --ink-soft: #555;
+  --ink-faint: #777;
+  --line: #d0d0d0;
+  --surface: #fff;
+  --accent-soft: #f5f0e7;
+  color-scheme: light;
 }
 body::before {
   content: '';
@@ -888,7 +898,7 @@ img { display: block; max-width: 100%; }
 .perfil-tarjeta:not(.nueva) h2 { margin-top: 2.5rem; font-size: clamp(2rem, 4vw, 2.3rem); }
 .perfil-tarjeta:not(.nueva) .fechas {
   margin: .55rem 0 0;
-  color: #f2ede5;
+  color: var(--ink);
   font-size: clamp(1rem, 2.2vw, 1.25rem);
   letter-spacing: 0;
 }
