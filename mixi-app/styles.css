@@ -700,10 +700,10 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 0 12px 5px rgba(243, 229, 196, .42), 0 0 34px rgba(243, 229, 196, .5);
 }
 .cielo-estrella[aria-pressed="true"]::before {
-  border-color: #e4f8ff;
-  background: #9de6ff;
+  border-color: #94d6ff;
+  background: #94d6ff;
   transform: scale(1.65);
-  box-shadow: 0 0 15px 6px rgba(110, 207, 255, .82), 0 0 40px 14px rgba(79, 180, 255, .7), 0 0 70px rgba(79, 180, 255, .45);
+  box-shadow: 0 0 15px 6px rgba(148, 214, 255, .82), 0 0 40px 14px rgba(148, 214, 255, .7), 0 0 70px rgba(148, 214, 255, .45);
 }
 .cielo-estrella[aria-pressed="true"]::after {
   position: absolute;
@@ -711,9 +711,9 @@ img { display: block; max-width: 100%; }
   width: 36px;
   height: 36px;
   margin: auto;
-  border: 1px solid rgba(156, 226, 255, .85);
+  border: 1px solid rgba(148, 214, 255, .85);
   border-radius: 50%;
-  box-shadow: 0 0 16px 4px rgba(79, 180, 255, .38);
+  box-shadow: 0 0 16px 4px rgba(148, 214, 255, .38);
   content: '';
 }
 .cielo-nombre {
