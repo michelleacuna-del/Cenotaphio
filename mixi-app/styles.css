@@ -1624,7 +1624,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     clip-path: inset(0 32.5% 0 0);
   }
   .proyecto-sticker {
-    display: block;
+    display: none;
     z-index: 3;
   }
   .proyecto-sticker-15 {
@@ -1650,18 +1650,19 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     grid-row: 1;
     justify-self: center;
     align-self: center;
-    width: min(94%, 40rem);
+    width: min(85%, 40rem);
     height: auto;
-    aspect-ratio: 1113.75 / 922.56;
-    padding: clamp(2rem, 9vw, 2.75rem);
+    aspect-ratio: 2.45;
+    padding: clamp(1.5rem, 8vw, 2rem);
     transform: none;
-    background: #fefff3;
-    border: 1px solid #7d7d7d;
+    background: #fdfef0;
+    border: 0;
   }
   .proyecto-texto p {
-    font-size: clamp(.8rem, 3.4vw, .95rem);
+    max-width: none;
+    font-size: clamp(.56rem, 2.25vw, .72rem);
     line-height: 1.5;
-    text-align: center;
+    text-align: left;
   }
   .seccion-cabeza, .pasos { grid-template-columns: 1fr; }
   .perfil-cabecera { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; text-align: left; }
@@ -1669,9 +1670,6 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .bio { margin-inline: 0; }
   .objeto { grid-template-columns: 1fr; }
   .objeto-escena { position: static; }
-}
-@media (max-width: 340px) {
-  .proyecto-sticker-15 { top: 5%; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
