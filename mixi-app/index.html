@@ -263,6 +263,26 @@
           <button class="btn btn-suave" type="button" data-accion="nuevo-objeto"><svg><use href="#u-mas"/></svg>Añadir el primero</button>
         </div>
       </section>
+
+      <section class="mensajes-hijo" aria-labelledby="mensajes-hijo-titulo">
+        <header class="mensajes-hijo-encabezado">
+          <p class="antetitulo">Un espacio para escribir</p>
+          <h2 id="mensajes-hijo-titulo">Escribe un mensaje a tu hijo/a</h2>
+          <p>Escribe lo que quieras decirle. Cada mensaje enviado quedará guardado en este relicario.</p>
+        </header>
+        <div class="mensajes-hijo-contenido">
+          <div class="mensaje-hijo-panel mensaje-hijo-vacio" id="mensaje-hijo-vacio" aria-hidden="true" hidden></div>
+          <form class="mensaje-hijo-formulario" id="form-mensaje-hijo">
+            <label class="campo" for="mensaje-hijo-texto">
+              <span>Tu mensaje</span>
+              <textarea id="mensaje-hijo-texto" name="mensaje" rows="6" required placeholder="Escribe algo que hayas pensado, algo que hayas hecho durante el día, lo que sea que quieras contarle..."></textarea>
+            </label>
+            <button class="btn btn-principal" type="submit">Enviar</button>
+            <p class="mensaje-hijo-estado" id="mensaje-hijo-estado" role="status" aria-live="polite"></p>
+          </form>
+          <div class="mensajes-hijo-lista" id="mensajes-hijo-lista" aria-live="polite" aria-relevant="additions text" hidden></div>
+        </div>
+      </section>
     </section>
 
     <!-- ================= 4. DETALLE DEL OBJETO ================= -->

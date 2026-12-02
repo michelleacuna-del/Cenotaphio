@@ -57,7 +57,10 @@ let actual = {};
 const perfilesVisibles = () => estado?.perfiles || [];
 const perfilValido = p => p && typeof p.id === 'string' && typeof p.nombre === 'string'
   && Array.isArray(p.objetos) && p.objetos.every(o => o && typeof o.id === 'string')
-  && Array.isArray(p.conexiones) && p.conexiones.every(c => c && typeof c.a === 'string' && typeof c.b === 'string');
+  && Array.isArray(p.conexiones) && p.conexiones.every(c => c && typeof c.a === 'string' && typeof c.b === 'string')
+  && (p.mensajes === undefined || Array.isArray(p.mensajes) && p.mensajes.every(m =>
+    m && typeof m.id === 'string' && typeof m.texto === 'string'
+    && typeof m.fecha === 'string' && Number.isFinite(Date.parse(m.fecha))));
 let altaresPublicos = [], altaresPublicosListos = false, altaresPublicosPromesa, altarEnColocacion = null, altarSeleccionado = null;
 
 function guardar() {
@@ -642,6 +645,7 @@ function pintarPerfil() {
   $('.archivo-barra .herramientas', sec).hidden = !!p.soloLectura;
   $('#vacio [data-accion="nuevo-objeto"]').hidden = !!p.soloLectura;
   $('#vacio').hidden = hay > 0;
+  pintarMensajesHijo(p);
 
   const vit = $('#vitrina');
   vit.hidden = !hay;
@@ -661,6 +665,34 @@ function pintarPerfil() {
   });
   vit.replaceChildren(...piezas);
   requestAnimationFrame(actualizarControlVitrina);
+}
+
+function pintarMensajesHijo(perfil) {
+  const formulario = $('#form-mensaje-hijo'), lista = $('#mensajes-hijo-lista');
+  const mensajes = perfil.mensajes || [];
+  const hayMensajes = mensajes.length > 0;
+  $('.mensajes-hijo').hidden = !!perfil.soloLectura && !hayMensajes;
+  $('#mensaje-hijo-vacio').hidden = hayMensajes || !!perfil.soloLectura;
+  $('.mensajes-hijo-contenido').classList.toggle('con-mensajes', hayMensajes);
+  formulario.hidden = !!perfil.soloLectura;
+  lista.replaceChildren(...mensajes.map(mensaje => {
+    const panel = document.createElement('article');
+    panel.className = 'mensaje-hijo-panel';
+    panel.setAttribute('aria-label', 'Mensaje para tu hijo');
+    const contenido = document.createElement('p');
+    contenido.className = 'mensaje-hijo-contenido';
+    contenido.textContent = mensaje.texto;
+    const fechaMensaje = document.createElement('time');
+    fechaMensaje.className = 'mensaje-hijo-fecha';
+    fechaMensaje.dateTime = mensaje.fecha;
+    fechaMensaje.textContent = new Intl.DateTimeFormat('es-CL', {
+      dateStyle: 'long',
+      timeZone: 'UTC'
+    }).format(new Date(mensaje.fecha));
+    panel.append(contenido, fechaMensaje);
+    return panel;
+  }));
+  lista.hidden = !hayMensajes;
 }
 
 function pintarObjeto() {
@@ -916,7 +948,7 @@ function formPerfil(p) {
   abrir(d, p || {}, (datos, valor) => {
     if (valor !== 'ok') return;
     const tonos = [350, 20, 42, 95, 150, 190, 215, 260, 300];
-    if (!p) estado.perfiles.push(p = { id: uid(), hue: tonos[Math.random() * tonos.length | 0], foto: '', objetos: [], conexiones: [] });
+    if (!p) estado.perfiles.push(p = { id: uid(), hue: tonos[Math.random() * tonos.length | 0], foto: '', objetos: [], conexiones: [], mensajes: [] });
     Object.assign(p, datos);
     guardar();
     ir('#/perfil/' + p.id);
@@ -1000,6 +1032,72 @@ function formObjeto(o) {
     await guardarDatosObjeto(p, o, datos, archivoVideo);
   });
 }
+
+$('#form-mensaje-hijo').addEventListener('submit', async e => {
+  e.preventDefault();
+  const formulario = e.currentTarget;
+  const campo = formulario.elements.mensaje;
+  const estadoMensaje = $('#mensaje-hijo-estado');
+  const contenido = campo.value.trim();
+  campo.setCustomValidity(contenido ? '' : 'Escribe un mensaje antes de enviarlo.');
+  if (!formulario.reportValidity()) return;
+
+  const perfil = actual.p;
+  if (!perfil || perfil.soloLectura) {
+    estadoMensaje.textContent = 'No se pueden enviar mensajes desde este altar.';
+    return;
+  }
+  if (!usuarioActual || !clienteSupabase) {
+    estadoMensaje.textContent = 'Inicia sesión para guardar tus mensajes.';
+    return;
+  }
+
+  const usuarioId = usuarioActual.id;
+  const mensajesAnteriores = perfil.mensajes || [];
+  perfil.mensajes = [...mensajesAnteriores, {
+    id: uid(),
+    texto: contenido,
+    fecha: new Date().toISOString()
+  }];
+  const boton = formulario.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  campo.disabled = true;
+  estadoMensaje.textContent = 'Guardando tu mensaje…';
+  pintarMensajesHijo(perfil);
+
+  try {
+    const respaldo = guardar();
+    if (!respaldo) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'No se pudo guardar el mensaje. Inicia sesión e inténtalo de nuevo.';
+      return;
+    }
+    await respaldo;
+    if (usuarioActual?.id !== usuarioId) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'La sesión cambió antes de guardar el mensaje. Inicia sesión e inténtalo de nuevo.';
+      return;
+    }
+    if (errorRespaldo) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'No se pudo guardar el mensaje. Revisa tu conexión e inténtalo de nuevo.';
+      return;
+    }
+    formulario.reset();
+    estadoMensaje.textContent = 'Mensaje guardado en el relicario.';
+  } catch (error) {
+    perfil.mensajes = mensajesAnteriores;
+    pintarMensajesHijo(perfil);
+    console.error('No se pudo guardar el mensaje en el relicario.', error);
+    estadoMensaje.textContent = 'No se pudo guardar el mensaje. Inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false;
+    campo.disabled = false;
+  }
+});
 
 // Busca una posición inicial para un recuerdo nuevo.
 function posicionLibre(p) {
