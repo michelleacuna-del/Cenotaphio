@@ -79,7 +79,9 @@ body:has([data-vista="inicio"]:not([hidden])) {
   --accent-soft: #454038;
   color-scheme: dark;
 }
-body:has([data-vista="coleccion"]:not([hidden])) {
+body:has([data-vista="coleccion"]:not([hidden])),
+body:has([data-vista="perfil"]:not([hidden])),
+body:has([data-vista="objeto"]:not([hidden])) {
   --bg: #fff;
   --bg-2: #fff;
   --ink: #2b2b2b;
