@@ -2153,3 +2153,76 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .respira :checked ~ *, .respira :checked ~ * .fase { animation-duration: 14s !important; animation-iteration-count: infinite !important; }
 }
+
+@media (min-width: 641px) {
+  .mensajes-hijo:has(.mensajes-hijo-contenido:not(.con-mensajes)) {
+    gap: 2.5rem;
+    margin-top: 2rem;
+    padding: 2rem 0 3rem;
+    border: 0;
+    border-top: 1px solid #bdbdbd;
+    background: #fff;
+    color: #302d28;
+    color-scheme: light;
+  }
+  .mensajes-hijo:has(.mensajes-hijo-contenido:not(.con-mensajes)) .mensajes-hijo-encabezado {
+    max-width: none;
+    text-align: center;
+  }
+  .mensajes-hijo:has(.mensajes-hijo-contenido:not(.con-mensajes)) .mensajes-hijo-encabezado .antetitulo,
+  .mensajes-hijo:has(.mensajes-hijo-contenido:not(.con-mensajes)) .mensajes-hijo-encabezado > p:last-child { display: none; }
+  .mensajes-hijo:has(.mensajes-hijo-contenido:not(.con-mensajes)) .mensajes-hijo-encabezado h2 {
+    max-width: 20ch;
+    margin: 0 auto;
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
+    line-height: 1.05;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.875rem;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-vacio {
+    display: block;
+    order: 1;
+    width: min(83%, 35rem);
+    min-height: 0;
+    aspect-ratio: 1.52;
+    padding: 0;
+    background-color: transparent;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-formulario {
+    order: 2;
+    width: min(84%, 60rem);
+    gap: 1.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-formulario .campo > span { display: none; }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-formulario .campo textarea {
+    height: clamp(6.8rem, 10vw, 11rem);
+    min-height: 0;
+    padding: .9rem 1rem;
+    border-color: #bdbdbd;
+    background: #fafafa;
+    color: #777;
+    font: 400 .7rem/1.5 'PPFraktionMono', monospace;
+    resize: none;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-formulario .campo textarea::placeholder { color: #777; opacity: 1; }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-formulario .btn {
+    justify-self: center;
+    width: 9.3125rem;
+    height: 1.6875rem;
+    min-height: 0;
+    padding: .2rem .5rem;
+    border: 1px solid #8eabbc;
+    background: #b7dff5;
+    color: #1d2730;
+    font: 400 .8rem/1 'PPFraktionMono', monospace;
+  }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-estado { min-height: 0; text-align: center; }
+  .mensajes-hijo-contenido:not(.con-mensajes) .mensaje-hijo-estado:empty { display: none; }
+}
