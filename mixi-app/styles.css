@@ -1650,9 +1650,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     grid-row: 1;
     justify-self: center;
     align-self: center;
-    width: min(94%, 40rem);
+    width: min(100%, 40rem);
     height: auto;
-    aspect-ratio: 1.15;
+    aspect-ratio: 1113.75 / 922.56;
     padding: clamp(2rem, 9vw, 2.75rem);
     transform: none;
     background: url("files/web_disen%CC%83oMesa%20de%20trabajo%2021cosito.svg") center / 100% 100% no-repeat;
