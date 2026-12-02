@@ -89,6 +89,77 @@ function guardar() {
   return colaRespaldo;
 }
 
+const VIDEO_BUCKET = 'memory-videos';
+const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+const VIDEO_FORMATOS = new Map([
+  ['video/mp4', 'mp4'],
+  ['video/webm', 'webm'],
+  ['video/quicktime', 'mov']
+]);
+
+function tipoVideo(archivo) {
+  const tipo = VIDEO_FORMATOS.has(archivo.type) ? archivo.type : '';
+  if (tipo) return tipo;
+  const extension = archivo.name.split('.').pop()?.toLowerCase();
+  return ({ mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' })[extension];
+}
+
+function esArchivoVideo(archivo) {
+  return archivo.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(archivo.name);
+}
+
+async function subirVideo(archivo, perfilId, objetoId) {
+  const tipo = tipoVideo(archivo);
+  if (!tipo) throw new Error('Formato no compatible. Usa un video MP4, MOV o WebM.');
+  if (archivo.size > VIDEO_MAX_BYTES) throw new Error('El video no puede superar los 50 MB.');
+  if (!clienteSupabase || !usuarioActual) throw new Error('Inicia sesión para guardar videos.');
+
+  const extension = VIDEO_FORMATOS.get(tipo);
+  const ruta = `${usuarioActual.id}/${perfilId}/${objetoId}/${uid()}.${extension}`;
+  const { data, error } = await clienteSupabase.storage.from(VIDEO_BUCKET).upload(ruta, archivo, {
+    contentType: tipo,
+    upsert: false
+  });
+  if (error) throw new Error(`No se pudo subir el video: ${error.message}`);
+  return { path: data.path, name: archivo.name, type: tipo };
+}
+
+async function borrarVideoStorage(video) {
+  if (!video?.path) return;
+  const { error } = await clienteSupabase.storage.from(VIDEO_BUCKET).remove([video.path]);
+  if (error) throw error;
+}
+
+async function borrarVideosGuardados(videos) {
+  try {
+    await Promise.all(videos.filter(Boolean).map(borrarVideoStorage));
+  } catch (error) {
+    console.error('No se pudieron eliminar todos los videos asociados.', error);
+    aviso('El recuerdo se guardó, pero no se pudo eliminar un video anterior.');
+  }
+}
+
+async function cargarVideo(pedestal, video, objeto) {
+  const reproductor = document.createElement('video');
+  reproductor.controls = true;
+  reproductor.playsInline = true;
+  reproductor.preload = 'metadata';
+  reproductor.setAttribute('aria-label', `Video de ${objeto.nombre}`);
+  pedestal.replaceChildren(reproductor);
+  try {
+    const { data, error } = await clienteSupabase.storage.from(VIDEO_BUCKET)
+      .createSignedUrl(video.path, 3600);
+    if (error) throw error;
+    if (actual.o === objeto && reproductor.isConnected) reproductor.src = data.signedUrl;
+  } catch (error) {
+    console.error('No se pudo cargar el video del recuerdo.', error);
+    if (actual.o === objeto && reproductor.isConnected) {
+      pedestal.replaceChildren(document.createTextNode('No se pudo cargar este video.'));
+      aviso('No se pudo cargar el video del recuerdo.');
+    }
+  }
+}
+
 const importacionesLocales = new Set();
 function perfilesLegado() {
   const valor = leer('memento.v1');
@@ -201,8 +272,7 @@ function llenar(raiz, datos) {
     el.hidden = v === '';
   }
 }
-function actualizarControlVitrina() {
-  const vit = $('#vitrina'), contenedor = $('#vitrina-control'), control = $('#vitrina-desplazamiento');
+function sincronizarControlVitrina(vit, contenedor, control) {
   const max = Math.max(0, vit.scrollWidth - vit.clientWidth);
   control.max = String(Math.ceil(max));
   control.value = String(Math.round(vit.scrollLeft));
@@ -211,10 +281,18 @@ function actualizarControlVitrina() {
   const recorrido = Math.max(0, contenedor.clientWidth - 60);
   contenedor.style.setProperty('--posicion-control', `${4 + avance * recorrido}px`);
 }
+function actualizarControlVitrina() {
+  sincronizarControlVitrina($('#vitrina'), $('#vitrina-control'), $('#vitrina-desplazamiento'));
+}
+function actualizarControlVitrinaExplorada() {
+  sincronizarControlVitrina($('#explorar-vitrina'), $('#explorar-vitrina-control'), $('#explorar-vitrina-desplazamiento'));
+}
 function visual(el, o) {
   const icono = ['zapatito', 'osito', 'mechon', 'pulsera', 'chupete', 'foto', 'ecografia', 'carta', 'dibujo', 'vhs', 'cajita', 'mantita', 'autito', 'flor', 'diente', 'sonajero'].includes(o.tipo)
     ? o.tipo : 'cajita';
-  el.innerHTML = o.foto ? '<img alt="">' : `<svg class="icono" viewBox="0 0 64 64"><use href="#i-${icono}"/></svg>`;
+  el.innerHTML = o.foto ? '<img alt="">' : o.video
+    ? '<svg class="icono" viewBox="0 0 24 24"><use href="#u-video"/></svg>'
+    : `<svg class="icono" viewBox="0 0 64 64"><use href="#i-${icono}"/></svg>`;
   if (o.foto) el.firstChild.src = o.foto;
 }
 function retrato(el, p) {
@@ -233,6 +311,8 @@ function render(nueva) {
       : o ? 'objeto' : p && !oid ? 'perfil' : 'nada';
   actual = { p, o };
 
+  const desplegableExplorar = $('#d-explorar-altar');
+  if (vista !== 'explorar' && desplegableExplorar.open) desplegableExplorar.close();
   $$('[data-vista]').forEach(s => (s.hidden = s.dataset.vista !== vista));
   if (vista === 'coleccion') pintarColeccion();
   if (vista === 'explorar') pintarExplorar();
@@ -366,6 +446,72 @@ function pintarCielo() {
   }
 }
 
+function mostrarAltarExplorado(id) {
+  const perfil = perfilesVisibles().find(p => p.id === id && !p.soloLectura && !p.privado);
+  const publico = altaresPublicos.find(altar => altar.id === id);
+  const nombre = perfil?.nombre || publico?.nombre;
+  if (!nombre) return;
+
+  $('#explorar-perfil-nombre').textContent = nombre;
+  $('#explorar-perfil-fechas').textContent = perfil
+    ? rango(perfil, fecha) || 'Altar público'
+    : 'Altar público · ubicación simbólica';
+  const retratoExplorado = $('#explorar-perfil-retrato');
+  retratoExplorado.style.setProperty('--h', perfil?.hue ?? 30);
+  if (perfil) {
+    retrato(retratoExplorado, perfil);
+  } else {
+    retratoExplorado.innerHTML = '<span class="inicial" aria-hidden="true"></span>';
+    retratoExplorado.firstChild.textContent = nombre.charAt(0);
+  }
+
+  const detalles = {
+    'explorar-perfil-relacion': perfil?.relacion || '',
+    'explorar-perfil-frase': perfil?.frase || '',
+    'explorar-perfil-bio': perfil?.bio || '',
+    'explorar-perfil-proceso': perfil?.proceso_perdida || ''
+  };
+  for (const [idDetalle, valor] of Object.entries(detalles)) {
+    const elemento = $('#' + idDetalle);
+    elemento.textContent = valor;
+    elemento.hidden = !valor;
+  }
+
+  const compartido = $('#explorar-perfil-compartido');
+  compartido.textContent = 'Este altar comparte su nombre y una ubicación simbólica. No hay más información disponible aquí.';
+  compartido.hidden = !!perfil;
+
+  const archivo = $('#explorar-perfil-archivo');
+  const vitrina = $('#explorar-vitrina');
+  const vacio = $('#explorar-vitrina-vacia');
+  archivo.hidden = !perfil;
+  if (perfil) {
+    const objetos = ordenados(perfil);
+    vitrina.replaceChildren(...objetos.map(objeto => {
+      const pieza = clon('t-pieza');
+      pieza.href = rutaObjeto(perfil, objeto);
+      visual($('.pieza-visual', pieza), objeto);
+      llenar(pieza, {
+        nombre: objeto.nombre,
+        descripcion: objeto.descripcion,
+        fecha: objeto.fecha ? '' : texto('sin-fecha'),
+        anio: objeto.fecha ? objeto.fecha.slice(0, 4) : ''
+      });
+      return pieza;
+    }));
+    vitrina.hidden = objetos.length === 0;
+    vacio.hidden = objetos.length > 0;
+  } else {
+    vitrina.replaceChildren();
+    vitrina.hidden = true;
+    vacio.hidden = true;
+  }
+
+  const dialogo = $('#d-explorar-altar');
+  if (!dialogo.open) dialogo.showModal();
+  requestAnimationFrame(actualizarControlVitrinaExplorada);
+}
+
 function puntoCieloValido(punto) {
   return punto && coordenada(punto.x, 100) !== null && coordenada(punto.y, 100) !== null;
 }
@@ -434,6 +580,7 @@ $('#cielo').addEventListener('click', e => {
     $('#cielo-seleccion').textContent =
       `Altar de ${nombre} · su ubicación es simbólica y no muestra una dirección.`;
     if (altarEnColocacion) $('#cielo-mensaje').textContent = 'Toca un punto dentro de la imagen para ubicar el altar que elegiste.';
+    mostrarAltarExplorado(altar);
     return;
   }
   if (!altarEnColocacion) return;
@@ -500,11 +647,10 @@ function pintarPerfil() {
   vit.hidden = !hay;
   const objetos = ordenados(p);
   vit.dataset.cantidad = String(objetos.length);
-  const piezas = objetos.map((o, i) => {
+  const piezas = objetos.map(o => {
     const n = clon('t-pieza');
     n.href = rutaObjeto(p, o);
     visual($('.pieza-visual', n), o);
-    if (objetos.length === 1 || i % 2) n.classList.add('pieza-invertida');
     llenar(n, {
       nombre: o.nombre,
       descripcion: o.descripcion,
@@ -527,12 +673,15 @@ function pintarObjeto() {
     historia: o.historia || texto('sin-historia'), posicion: texto('posicion', { n: i + 1, total: n })
   });
   $('#enlace-perfil').href = '#/perfil/' + p.id;
-  visual($('#pedestal'), o);
-  $('#pedestal').classList.toggle('con-foto', !!o.foto);
+  const pedestal = $('#pedestal');
+  visual(pedestal, o);
+  pedestal.classList.toggle('con-foto', !!o.foto && !o.video);
+  pedestal.classList.toggle('con-video', !!o.video);
+  if (o.video) cargarVideo(pedestal, o.video, o);
   $('.objeto-nav', sec).hidden = n < 2;
   $('#anterior').href = rutaObjeto(p, lista[(i - 1 + n) % n]);
   $('#siguiente').href = rutaObjeto(p, lista[(i + 1) % n]);
-  $('#foto-texto').textContent = texto(o.foto ? 'foto-cambiar' : 'foto-subir');
+  $('#foto-texto').textContent = texto((o.foto || o.video) ? 'foto-cambiar' : 'foto-subir');
   $('.objeto-texto .acciones', sec).hidden = !!p.soloLectura;
 
   const uniones = p.conexiones.filter(c => c.a === o.id || c.b === o.id).map(c => {
@@ -572,6 +721,7 @@ function abrir(d, valores, alCerrar) {
   }
   $$('[type=file]', f).forEach(input => {
     input.dataset.foto = valores.foto || '';
+    input.dataset.video = valores.video?.name || '';
     ajustesFoto.delete(input);
     mostrarArchivo(input);
   });
@@ -580,10 +730,14 @@ function abrir(d, valores, alCerrar) {
     const datos = Object.fromEntries(new FormData(f));
     for (const el of $$('input[type=checkbox][name]', f)) datos[el.name] = el.checked;
     const inputFoto = $('[type=file][name=foto]', f);
-    if (inputFoto && ajustesFoto.has(inputFoto)) datos.foto = ajustesFoto.get(inputFoto);
-    else if (datos.foto?.size) datos.foto = await leerFoto(datos.foto);
+    const archivo = inputFoto?.files[0];
+    if (archivo && esArchivoVideo(archivo)) {
+      datos.videoArchivo = archivo;
+      delete datos.foto;
+    } else if (archivo && ajustesFoto.has(inputFoto)) datos.foto = ajustesFoto.get(inputFoto);
+    else if (archivo) datos.foto = await leerFoto(archivo);
     else delete datos.foto;
-    alCerrar(datos, d.returnValue);
+    await alCerrar(datos, d.returnValue);
   };
   d.showModal();
 }
@@ -591,11 +745,14 @@ function mostrarArchivo(input) {
   const previa = input.nextElementSibling;
   previa.replaceChildren();
   if (input.files[0]) {
-    previa.textContent = input.files[0].name;
+    previa.textContent = esArchivoVideo(input.files[0])
+      ? `Video seleccionado: ${input.files[0].name}` : input.files[0].name;
   } else if (input.dataset.foto) {
     previa.append(Object.assign(document.createElement('img'), { src: input.dataset.foto }));
+  } else if (input.dataset.video) {
+    previa.textContent = `Video guardado: ${input.dataset.video}`;
   } else {
-    previa.textContent = texto('elegir-imagen');
+    previa.textContent = input.accept.includes('video') ? 'Selecciona una foto o un video' : texto('elegir-imagen');
   }
 }
 function leerFoto(archivo) {
@@ -766,16 +923,81 @@ function formPerfil(p) {
   });
 }
 
+async function guardarDatosObjeto(p, objeto, datos, archivoVideo) {
+  const nuevo = !objeto;
+  const o = objeto || { id: uid(), foto: '', nombre: datos.tipo, ...posicionLibre(p) };
+  const anterior = objeto ? { ...objeto } : null;
+  const usuarioId = usuarioActual?.id;
+  let videoNuevo = null;
+
+  try {
+    if (archivoVideo) videoNuevo = await subirVideo(archivoVideo, p.id, o.id);
+    if (usuarioActual?.id !== usuarioId) throw new Error('La sesión cambió. Vuelve a iniciar sesión e inténtalo otra vez.');
+
+    if (nuevo) p.objetos.push(o);
+    Object.assign(o, datos);
+    if (videoNuevo) {
+      o.foto = '';
+      o.video = videoNuevo;
+    } else if (datos.foto) {
+      delete o.video;
+    }
+
+    await guardar();
+    if (errorRespaldo) {
+      if (anterior) {
+        for (const clave of Object.keys(o)) delete o[clave];
+        Object.assign(o, anterior);
+      }
+      else p.objetos = p.objetos.filter(x => x !== o);
+      if (videoNuevo) {
+        try {
+          await borrarVideoStorage(videoNuevo);
+        } catch (errorLimpieza) {
+          console.error('No se pudo limpiar el video después de un error.', errorLimpieza);
+        }
+      }
+      render();
+      return;
+    }
+
+    if (anterior?.video && (videoNuevo || datos.foto)) {
+      await borrarVideosGuardados([anterior.video]);
+    }
+    render();
+    aviso(texto('aviso-guardado'));
+  } catch (error) {
+    if (anterior) {
+      for (const clave of Object.keys(o)) delete o[clave];
+      Object.assign(o, anterior);
+    } else {
+      p.objetos = p.objetos.filter(x => x !== o);
+    }
+    if (videoNuevo) {
+      try {
+        await borrarVideoStorage(videoNuevo);
+      } catch (errorLimpieza) {
+        console.error('No se pudo limpiar el video después de un error.', errorLimpieza);
+      }
+    }
+    console.error('No se pudo guardar el recuerdo.', error);
+    aviso(error.message || 'No se pudo guardar el recuerdo.');
+    render();
+  }
+}
+
+async function reemplazarMedioObjeto(o, medio) {
+  await guardarDatosObjeto(actual.p, o, medio.foto ? { foto: medio.foto } : {}, medio.videoArchivo);
+}
+
 function formObjeto(o) {
   const { p } = actual, d = $('#d-objeto');
   $('h2', d).textContent = texto(o ? 'recuerdo-editar' : 'recuerdo-nuevo');
-  abrir(d, { ...o, tipo: nombreTipo(o?.tipo || '') }, (datos, valor) => {
+  abrir(d, { ...o, tipo: nombreTipo(o?.tipo || '') }, async (datos, valor) => {
     if (valor !== 'ok') return;
-    if (!o) p.objetos.push(o = { id: uid(), foto: '', nombre: datos.tipo, ...posicionLibre(p) });
-    Object.assign(o, datos);
-    guardar();
-    render();
-    aviso(texto('aviso-guardado'));
+    const archivoVideo = datos.videoArchivo;
+    delete datos.videoArchivo;
+    await guardarDatosObjeto(p, o, datos, archivoVideo);
   });
 }
 
@@ -795,9 +1017,12 @@ const acciones = {
   'nuevo-perfil': () => formPerfil(),
   'editar-perfil': () => formPerfil(actual.p),
   'eliminar-perfil': () => confirmar('borrar-perfil', { nombre: actual.p.nombre }, () => {
+      const videos = actual.p.objetos.map(o => o.video).filter(Boolean);
       estado.perfiles = estado.perfiles.filter(x => x !== actual.p);
       guardar();
-      ir('#/coleccion');
+      void colaRespaldo.then(async () => {
+        if (!errorRespaldo) await borrarVideosGuardados(videos);
+      }).finally(() => ir('#/coleccion'));
     }),
   'nuevo-objeto': () => formObjeto(),
   'editar-objeto': () => formObjeto(actual.o),
@@ -807,7 +1032,9 @@ const acciones = {
       p.objetos = p.objetos.filter(x => x !== o);
       p.conexiones = p.conexiones.filter(c => c.a !== o.id && c.b !== o.id);
       guardar();
-      ir('#/perfil/' + p.id);
+      void colaRespaldo.then(async () => {
+        if (!errorRespaldo && o.video) await borrarVideosGuardados([o.video]);
+      }).finally(() => ir('#/perfil/' + p.id));
     });
   },
 };
@@ -830,6 +1057,21 @@ document.addEventListener('change', e => {
     mostrarArchivo(input);
     const archivo = input.files[0];
     if (!archivo) return;
+    ajustesFoto.delete(input);
+    if (esArchivoVideo(archivo)) {
+      if (!input.closest('#d-objeto')) {
+        input.value = '';
+        mostrarArchivo(input);
+        aviso('Los videos se pueden añadir a los recuerdos, no al retrato del altar.');
+      }
+      return;
+    }
+    if (!archivo.type.startsWith('image/')) {
+      input.value = '';
+      mostrarArchivo(input);
+      aviso('El archivo seleccionado no es una imagen compatible.');
+      return;
+    }
     ajustarFoto(archivo, input.closest('#d-perfil') !== null, recorte => {
       ajustesFoto.set(input, recorte);
       const previa = input.nextElementSibling;
@@ -846,17 +1088,34 @@ $('#vitrina-desplazamiento').addEventListener('input', e => {
   actualizarControlVitrina();
 });
 $('#vitrina').addEventListener('scroll', actualizarControlVitrina, { passive: true });
-window.addEventListener('resize', actualizarControlVitrina);
+$('#explorar-vitrina-desplazamiento').addEventListener('input', e => {
+  const vit = $('#explorar-vitrina');
+  vit.scrollLeft = Number(e.currentTarget.value);
+  actualizarControlVitrinaExplorada();
+});
+$('#explorar-vitrina').addEventListener('scroll', actualizarControlVitrinaExplorada, { passive: true });
+window.addEventListener('resize', () => {
+  actualizarControlVitrina();
+  actualizarControlVitrinaExplorada();
+});
 $('#foto-objeto').addEventListener('change', async e => {
   if (actual.p?.soloLectura) return;
   const archivo = e.target.files[0];
   if (!archivo) return;
-  ajustarFoto(archivo, false, recorte => {
-    actual.o.foto = recorte;
+  const objeto = actual.o;
+  if (esArchivoVideo(archivo)) {
     e.target.value = '';
-    guardar();
-    render();
-    aviso(texto('aviso-foto'));
+    await reemplazarMedioObjeto(objeto, { videoArchivo: archivo });
+    return;
+  }
+  if (!archivo.type.startsWith('image/')) {
+    e.target.value = '';
+    aviso('El archivo seleccionado no es una imagen compatible.');
+    return;
+  }
+  ajustarFoto(archivo, false, recorte => {
+    e.target.value = '';
+    void reemplazarMedioObjeto(objeto, { foto: recorte });
   }, () => {
     e.target.value = '';
   });
@@ -864,6 +1123,15 @@ $('#foto-objeto').addEventListener('change', async e => {
 
 // ---------- Navegación ----------
 const ir = h => (location.hash === h ? render() : (location.hash = h));
+const desplegableExplorar = $('#d-explorar-altar');
+desplegableExplorar.querySelector('.perfil-desplegable-cerrar').addEventListener('click', () => {
+  desplegableExplorar.close();
+});
+desplegableExplorar.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  desplegableExplorar.close();
+});
 addEventListener('hashchange', () => {
   if (location.hash && !location.hash.startsWith('#/')) return;
   render(true);

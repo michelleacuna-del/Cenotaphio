@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cenotaphio</title>
   <meta name="description" content="Prototipo de Cenotaphio: un archivo de pertenencias y memorias para madres que acompañan el recuerdo de sus hijos/as.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -185,7 +182,42 @@
       </section>
     </section>
 
-    <!-- ================= 4. DETALLE DEL PERFIL ================= -->
+    <!-- ================= 4. VENTANA DEL ALTAR EN EXPLORAR ================= -->
+    <dialog id="d-explorar-altar" aria-labelledby="explorar-perfil-nombre">
+      <div class="perfil-desplegable">
+        <header class="perfil-desplegable-encabezado">
+          <button class="perfil-desplegable-cerrar" type="button" aria-label="Cerrar altar">×</button>
+          <h1 id="explorar-perfil-nombre"></h1>
+          <p class="fechas" id="explorar-perfil-fechas"></p>
+        </header>
+
+        <div class="perfil-desplegable-contenido">
+          <section class="perfil-cabecera">
+            <div class="retrato" id="explorar-perfil-retrato"></div>
+            <div>
+              <p class="antetitulo" id="explorar-perfil-relacion" hidden></p>
+              <p class="frase" id="explorar-perfil-frase" hidden></p>
+              <p class="bio" id="explorar-perfil-bio" hidden></p>
+              <p class="bio" id="explorar-perfil-proceso" hidden></p>
+              <p class="bio" id="explorar-perfil-compartido" hidden></p>
+            </div>
+          </section>
+
+          <section class="archivo" id="explorar-perfil-archivo" hidden>
+            <h2 class="archivo-titulo">Relicario</h2>
+            <div class="vitrina" id="explorar-vitrina"></div>
+            <div class="vitrina-control" id="explorar-vitrina-control" hidden>
+              <input id="explorar-vitrina-desplazamiento" type="range" min="0" max="0" value="0" aria-label="Desplazar recuerdos del altar">
+            </div>
+            <div class="vacio vitrina-vacia" id="explorar-vitrina-vacia" hidden>
+              <p>Aún no hay recuerdos compartidos para este altar.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ================= 5. DETALLE DEL PERFIL ================= -->
     <section data-vista="perfil" hidden>
       <nav class="migas" aria-label="Ruta">
         <a href="#/coleccion">Colección</a><span aria-hidden="true">/</span><span aria-current="page" data-campo="nombre"></span>
@@ -265,7 +297,7 @@
 
           <div class="acciones">
             <button class="btn btn-suave" type="button" data-accion="editar-objeto">Editar</button>
-            <label class="btn btn-suave"><span id="foto-texto"></span><input type="file" id="foto-objeto" accept="image/*" hidden></label>
+            <label class="btn btn-suave"><span id="foto-texto"></span><input type="file" id="foto-objeto" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden></label>
             <button class="btn-texto" type="button" data-accion="eliminar-objeto">Eliminar</button>
           </div>
         </div>
@@ -280,10 +312,10 @@
       </section>
       <div class="pagina-legal">
         <h2>Información que puedes guardar</h2>
-        <p>Los altares pueden incluir nombres, relaciones, fechas, textos, recuerdos y fotografías que agregues. Evita incluir información que no quieras guardar en tu cuenta.</p>
+        <p>Los altares pueden incluir nombres, relaciones, fechas, textos, recuerdos, fotografías y videos que agregues. Evita incluir información que no quieras guardar en tu cuenta.</p>
 
         <h2>Cuenta y respaldos</h2>
-        <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
+        <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
 
         <h2>Altares en Explorar</h2>
         <p>Un altar solo aparece en «Explorar» cuando eliges y guardas un punto simbólico para él. Al guardar el punto, se muestra su nombre y esa posición en el cielo; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
@@ -372,12 +404,9 @@
     <form class="modal-caja formulario" method="dialog">
       <h2 id="d-objeto-titulo"></h2>
       <label class="campo"><span>Qué es</span><input name="tipo" required maxlength="80" placeholder="Por ejemplo, una pulsera del hospital"></label>
-      <div class="fila">
-        <label class="campo"><span>Fecha</span><input type="date" name="fecha"></label>
-        <label class="campo"><span>Dónde se guarda</span><input name="lugar" placeholder="Una cajita, un cajón…"></label>
-      </div>
+      <label class="campo"><span>Fecha</span><input type="date" name="fecha"></label>
       <label class="campo"><span>Su historia</span><textarea name="historia" rows="4" placeholder="Quién lo trajo, qué recuerdas al tocarlo…"></textarea></label>
-      <div class="campo"><span>Fotografía</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*"><span class="previa"></span></label></div>
+      <div class="campo"><span>Fotografía o video</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><span class="previa"></span></label><small>Videos MP4, MOV o WebM de hasta 50 MB.</small></div>
       <div class="formulario-acciones">
         <button class="btn btn-principal" value="ok">Guardar</button>
         <button class="btn btn-suave" type="button" data-cerrar>Cancelar</button>
@@ -447,8 +476,8 @@
     <p data-texto="sin-historia">Todavía no hay una historia escrita para este recuerdo.</p>
     <p data-texto="tipo-desconocido">Recuerdo</p>
     <p data-texto="posicion">{n} / {total}</p>
-    <p data-texto="foto-subir">Subir fotografía</p>
-    <p data-texto="foto-cambiar">Cambiar fotografía</p>
+    <p data-texto="foto-subir">Subir foto o video</p>
+    <p data-texto="foto-cambiar">Cambiar foto o video</p>
 
     <!-- Ventanas de confirmación -->
     <p data-texto="borrar-perfil-titulo">¿Eliminar el perfil de {nombre}?</p>
