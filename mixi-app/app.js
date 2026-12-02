@@ -676,6 +676,8 @@ function pintarMensajesHijo(perfil) {
   $('.mensajes-hijo-contenido').classList.toggle('con-mensajes', hayMensajes);
   formulario.hidden = !!perfil.soloLectura;
   lista.replaceChildren(...mensajes.map(mensaje => {
+    const item = document.createElement('div');
+    item.className = 'mensaje-hijo-item';
     const panel = document.createElement('article');
     panel.className = 'mensaje-hijo-panel';
     panel.setAttribute('aria-label', 'Mensaje para tu hijo');
@@ -690,9 +692,70 @@ function pintarMensajesHijo(perfil) {
       timeZone: 'UTC'
     }).format(new Date(mensaje.fecha));
     panel.append(contenido, fechaMensaje);
-    return panel;
+    item.append(panel);
+    if (!perfil.soloLectura) {
+      const botonEliminar = document.createElement('button');
+      botonEliminar.type = 'button';
+      botonEliminar.className = 'mensaje-hijo-eliminar';
+      botonEliminar.dataset.accion = 'eliminar-mensaje';
+      botonEliminar.dataset.mensajeId = mensaje.id;
+      botonEliminar.textContent = 'Eliminar mensaje';
+      item.append(botonEliminar);
+    }
+    return item;
   }));
   lista.hidden = !hayMensajes;
+}
+
+async function eliminarMensajeHijo(perfil, mensajeId) {
+  const estadoMensaje = $('#mensaje-hijo-estado');
+  if (!usuarioActual || !clienteSupabase) {
+    estadoMensaje.textContent = 'Inicia sesión para eliminar este mensaje.';
+    return;
+  }
+
+  const usuarioId = usuarioActual.id;
+  const estadoCuenta = estado;
+  const mensajesAnteriores = perfil.mensajes || [];
+  if (!mensajesAnteriores.some(mensaje => mensaje.id === mensajeId)) return;
+  perfil.mensajes = mensajesAnteriores.filter(mensaje => mensaje.id !== mensajeId);
+  pintarMensajesHijo(perfil);
+  estadoMensaje.textContent = 'Eliminando mensaje…';
+  $('#mensajes-hijo-lista').querySelectorAll('.mensaje-hijo-eliminar').forEach(boton => {
+    boton.disabled = true;
+  });
+
+  try {
+    const respaldo = guardar();
+    if (!respaldo) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Inicia sesión e inténtalo de nuevo.';
+      return;
+    }
+    await respaldo;
+    if (estado !== estadoCuenta || usuarioActual?.id !== usuarioId) return;
+    if (errorRespaldo) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Revisa tu conexión e inténtalo de nuevo.';
+      return;
+    }
+    estadoMensaje.textContent = 'Mensaje eliminado del relicario.';
+  } catch (error) {
+    if (estado === estadoCuenta && usuarioActual?.id === usuarioId) {
+      perfil.mensajes = mensajesAnteriores;
+      pintarMensajesHijo(perfil);
+      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Inténtalo de nuevo.';
+    }
+    console.error('No se pudo eliminar el mensaje del relicario.', error);
+  } finally {
+    if (estado === estadoCuenta && usuarioActual?.id === usuarioId) {
+      $('#mensajes-hijo-lista').querySelectorAll('.mensaje-hijo-eliminar').forEach(boton => {
+        boton.disabled = false;
+      });
+    }
+  }
 }
 
 function pintarObjeto() {
@@ -1135,6 +1198,13 @@ const acciones = {
       }).finally(() => ir('#/perfil/' + p.id));
     });
   },
+  'eliminar-mensaje': el => {
+    const perfil = actual.p;
+    if (!perfil || perfil.soloLectura) return;
+    confirmar('borrar-mensaje', {}, () => {
+      void eliminarMensajeHijo(perfil, el.dataset.mensajeId);
+    });
+  },
 };
 
 document.addEventListener('click', e => {
@@ -1145,7 +1215,7 @@ document.addEventListener('click', e => {
   }
   const el = e.target.closest('[data-accion]');
   if (!el) return;
-  const soloLectura = new Set(['editar-perfil', 'eliminar-perfil', 'unir', 'nuevo-objeto', 'editar-objeto', 'eliminar-objeto']);
+  const soloLectura = new Set(['editar-perfil', 'eliminar-perfil', 'unir', 'nuevo-objeto', 'editar-objeto', 'eliminar-objeto', 'eliminar-mensaje']);
   if (actual.p?.soloLectura && soloLectura.has(el.dataset.accion)) return;
   acciones[el.dataset.accion]?.(el);
 });

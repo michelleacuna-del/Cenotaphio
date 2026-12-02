@@ -1131,6 +1131,7 @@ img { display: block; max-width: 100%; }
 .mensaje-hijo-estado { min-height: 1.4em; margin: 0; color: var(--ink-soft); font-size: .85rem; }
 .mensaje-hijo-formulario button:disabled { cursor: wait; opacity: .65; }
 .mensajes-hijo-lista { display: grid; min-width: 0; gap: 1.25rem; }
+.mensaje-hijo-item { display: grid; justify-items: center; gap: .5rem; }
 .mensaje-hijo-vacio { display: none; }
 .mensaje-hijo-panel {
   display: grid;
@@ -1150,6 +1151,17 @@ img { display: block; max-width: 100%; }
 }
 .mensaje-hijo-contenido { margin: 0; font-family: var(--texto-corrido); font-size: clamp(1rem, 1.35vw, 1.2rem); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mensaje-hijo-fecha { justify-self: center; font-size: .72rem; letter-spacing: .08em; color: #6d675f; }
+.mensaje-hijo-eliminar {
+  min-height: 2rem;
+  padding: .35rem .75rem;
+  border: 1px solid #6d675f;
+  background: #fff;
+  color: #302d28;
+  font: 400 .72rem/1.2 'PPFraktionMono', monospace;
+  cursor: pointer;
+}
+.mensaje-hijo-eliminar:hover { background: #f2f2f2; }
+.mensaje-hijo-eliminar:disabled { cursor: wait; opacity: .65; }
 .alternar { display: inline-flex; gap: .35rem; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .alternar button {
   padding: .45rem 1rem;
