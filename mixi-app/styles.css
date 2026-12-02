@@ -1650,10 +1650,10 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     grid-row: 1;
     justify-self: center;
     align-self: center;
-    width: min(86%, 40rem);
+    width: min(94%, 40rem);
     height: auto;
-    aspect-ratio: 1113.75 / 922.56;
-    padding: clamp(1.25rem, 7vw, 2.25rem);
+    aspect-ratio: 1.15;
+    padding: clamp(2rem, 9vw, 2.75rem);
     transform: none;
     background: url("files/web_disen%CC%83oMesa%20de%20trabajo%2021cosito.svg") center / 100% 100% no-repeat;
   }
@@ -1668,6 +1668,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .bio { margin-inline: 0; }
   .objeto { grid-template-columns: 1fr; }
   .objeto-escena { position: static; }
+}
+@media (max-width: 340px) {
+  .proyecto-sticker-15 { top: 5%; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
