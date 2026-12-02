@@ -408,12 +408,8 @@ img { display: block; max-width: 100%; }
   text-align: center;
 }
 .cenotafio-titulo-cafe {
-  grid-row: 1;
-  align-self: start;
-  justify-self: center;
-  width: 100%;
-  margin: 0;
-  color: inherit;
+  margin: 0 0 -1rem;
+  color: #f2ede5;
 }
 .cenotafio-panel-cafe p {
   width: 92%;
@@ -500,17 +496,26 @@ img { display: block; max-width: 100%; }
   height: 100%;
   object-fit: fill;
 }
+.proyecto-sticker {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
 .proyecto-texto {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  left: 58%;
+  left: 65%;
   display: flex;
   align-items: center;
   margin: 0;
   padding: clamp(.75rem, 1.5vw, 1.25rem);
   background: #fdfef0;
+  z-index: 2;
 }
 .proyecto-texto p {
   width: 100%;
@@ -1604,8 +1609,8 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .proyecto {
     display: grid;
     grid-template-columns: 1fr;
-    aspect-ratio: auto;
-    min-height: clamp(28rem, 90vw, 42rem);
+    aspect-ratio: 1.125;
+    min-height: clamp(20rem, 88.9vw, 30rem);
     overflow: hidden;
   }
   .proyecto-diseno {
@@ -1617,6 +1622,23 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     object-fit: cover;
     object-position: left center;
     clip-path: inset(0 32.5% 0 0);
+  }
+  .proyecto-sticker {
+    display: block;
+    z-index: 3;
+  }
+  .proyecto-sticker-15 {
+    top: 7%;
+    right: 12%;
+    left: auto;
+    width: 31%;
+  }
+  .proyecto-sticker-16 {
+    top: auto;
+    right: auto;
+    bottom: 13%;
+    left: 12%;
+    width: 25%;
   }
   .proyecto-texto {
     position: relative;
@@ -1630,18 +1652,15 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     align-self: center;
     width: min(86%, 40rem);
     height: auto;
+    aspect-ratio: 1113.75 / 922.56;
     padding: clamp(1.25rem, 7vw, 2.25rem);
     transform: none;
-    --orificio: clamp(1rem, 5vw, 1.5rem);
-    background:
-      radial-gradient(circle 7px at var(--orificio) var(--orificio), #666 0 1px, #c4c0b9 2px 5px, transparent 7px),
-      radial-gradient(circle 7px at calc(100% - var(--orificio)) var(--orificio), #666 0 1px, #c4c0b9 2px 5px, transparent 7px),
-      radial-gradient(circle 7px at var(--orificio) calc(100% - var(--orificio)), #666 0 1px, #c4c0b9 2px 5px, transparent 7px),
-      radial-gradient(circle 7px at calc(100% - var(--orificio)) calc(100% - var(--orificio)), #666 0 1px, #c4c0b9 2px 5px, transparent 7px),
-      #fdfef0;
+    background: url("files/web_disen%CC%83oMesa%20de%20trabajo%2021cosito.svg") center / 100% 100% no-repeat;
   }
   .proyecto-texto p {
-    text-align: left;
+    font-size: clamp(.8rem, 3.4vw, .95rem);
+    line-height: 1.5;
+    text-align: center;
   }
   .seccion-cabeza, .pasos { grid-template-columns: 1fr; }
   .perfil-cabecera { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; text-align: left; }
@@ -1799,24 +1818,37 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   top: auto;
   left: auto;
   display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
   align-content: start;
   justify-content: stretch;
-  gap: 1.5rem 1.25rem;
-  width: auto;
+  gap: 1.5rem 1rem;
+  width: calc(100% + 2rem);
   height: auto;
-  padding: clamp(1.75rem, 3.5vw, 2.75rem);
+  margin-inline: -1rem;
+  padding: clamp(4.75rem, 8vw, 5rem) clamp(3.125rem, 15vw, 3.75rem);
+  padding-bottom: clamp(5.5rem, 10vw, 5.75rem);
   border-radius: 0;
-  background: #7a6f64;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, .2);
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
   color: #f2ede5;
   text-align: left;
 }
+.cenotafio-panel-cafe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("files/web_disen%CC%83oMesa%20de%20trabajo%2020panelcafecelu.svg") center / 100% auto no-repeat;
+  transform: scaleY(.93);
+  pointer-events: none;
+}
 .cenotafio-titulo-cafe {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  justify-self: start;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  text-align: center;
   font-size: clamp(1.8rem, 3vw, 2.6rem);
 }
 .cenotafio-panel-cafe p {
@@ -1827,28 +1859,63 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   line-height: 1.5;
   text-align: left;
 }
-.cenotafio-panel-cafe p:nth-of-type(1) { grid-column: 2; grid-row: 2; }
-.cenotafio-panel-cafe p:nth-of-type(2) { grid-column: 2; grid-row: 3; }
+.cenotafio-panel-cafe p:nth-of-type(1) { grid-column: 2; grid-row: 1; }
+.cenotafio-panel-cafe p:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+.cenotafio-panel-cafe p:nth-of-type(3) { grid-column: 2; grid-row: 3; }
 .cenotafio-llavero,
-.cenotafio-plato {
+.cenotafio-plato,
+.cenotafio-carta {
   align-self: center;
-  width: 4rem;
-  height: 4rem;
+  width: 3.5rem;
+  height: 3.5rem;
   transform: none;
 }
-.cenotafio-llavero { grid-column: 1; grid-row: 2; }
-.cenotafio-plato { grid-column: 1; grid-row: 3; }
+.cenotafio-plato { grid-column: 1; grid-row: 1; }
+.cenotafio-carta { grid-column: 1; grid-row: 2; }
+.cenotafio-llavero { grid-column: 1; grid-row: 3; }
 
 .cenotafio-imagenes { display: none; }
 
 @media (min-width: 861px) {
+  .cenotafio-titulo-cafe { margin-bottom: -1.5rem; }
+  .proyecto-sticker { display: block; }
+  .proyecto-sticker-15 {
+    top: 8%;
+    left: 33.5%;
+    width: 34%;
+  }
+  .proyecto-sticker-16 {
+    top: 56%;
+    left: 4.4%;
+    width: 26.5%;
+  }
   .cenotafio-panel-cafe {
-    grid-template-columns: clamp(4rem, 7.5vw, 6.5rem) minmax(0, 1fr);
+    grid-template-columns: clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto);
+    align-content: center;
+    gap: clamp(.5rem, .9vw, .75rem) clamp(2rem, 4vw, 3rem);
+    aspect-ratio: 1.65;
+    width: auto;
+    margin-inline: 0;
+    padding: clamp(3rem, 6vw, 4rem) 18%;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cenotafio-panel-cafe::before {
+    background: url("files/web_disen%CC%83oMesa%20de%20trabajo%2019panelesnuevos.svg") center / 95% auto no-repeat;
+    transform: scaleY(1.16);
   }
   .cenotafio-panel-cafe p {
     justify-self: stretch;
     width: 100%;
   }
+  .cenotafio-llavero,
+  .cenotafio-plato,
+  .cenotafio-carta {
+    width: clamp(5.5rem, 10vw, 9rem);
+    height: clamp(5.5rem, 10vw, 9rem);
+  }
+  .cenotafio-carta { object-fit: cover; }
   .cenotafio-texto-svg {
     display: grid;
     grid-template-columns: minmax(0, 45ch) clamp(10rem, 18vw, 10.45rem);
@@ -1887,7 +1954,30 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   }
 }
 
+@media (max-width: 380px) {
+  .cenotafio-panel-cafe::before { transform: scaleY(.99); }
+}
+@media (max-width: 360px) {
+  .cenotafio-panel-cafe::before { transform: scaleY(1.12); }
+}
+@media (max-width: 340px) {
+  .cenotafio-panel-cafe::before { transform: scaleY(1.23); }
+}
+@media (max-width: 325px) {
+  .cenotafio-panel-cafe::before { transform: scaleY(1.43); }
+}
+
 @media (max-width: 860px) {
+  .cenotafio-panel-cafe {
+    width: min(calc(100% + 2.4rem), 100vw);
+    justify-self: center;
+    margin-inline: 0;
+  }
+  .cenotafio-titulo-cafe {
+    margin-bottom: -2rem;
+    font-size: clamp(1.4rem, 5.4vw, 1.6rem);
+    transform: translateY(1rem);
+  }
   .cenotafio-texto-svg {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
