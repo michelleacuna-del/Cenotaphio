@@ -1148,7 +1148,7 @@ img { display: block; max-width: 100%; }
   min-height: 18rem;
   aspect-ratio: 1.52;
   padding: clamp(2.25rem, 4vw, 3.25rem) clamp(2rem, 6vw, 4rem);
-  background-color: #f7f2e8;
+  background-color: transparent;
   background-image: url("files/web_disen%CC%83oMesa%20de%20trabajo%2018panelesnuevos.svg");
   background-position: center;
   background-repeat: no-repeat;
