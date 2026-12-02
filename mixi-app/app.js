@@ -754,6 +754,7 @@ function confirmar(clave, datos, accion) {
 
 function formPerfil(p) {
   const d = $('#d-perfil');
+  $('.campo-frase-perfil', d).hidden = !p;
   $('h2', d).textContent = texto(p ? 'perfil-editar' : 'perfil-nuevo');
   abrir(d, p || {}, (datos, valor) => {
     if (valor !== 'ok') return;
