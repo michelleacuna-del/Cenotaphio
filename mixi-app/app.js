@@ -201,6 +201,16 @@ function llenar(raiz, datos) {
     el.hidden = v === '';
   }
 }
+function actualizarControlVitrina() {
+  const vit = $('#vitrina'), contenedor = $('#vitrina-control'), control = $('#vitrina-desplazamiento');
+  const max = Math.max(0, vit.scrollWidth - vit.clientWidth);
+  control.max = String(Math.ceil(max));
+  control.value = String(Math.round(vit.scrollLeft));
+  contenedor.hidden = max <= 1;
+  const avance = max ? vit.scrollLeft / max : 0;
+  const recorrido = Math.max(0, contenedor.clientWidth - 60);
+  contenedor.style.setProperty('--posicion-control', `${4 + avance * recorrido}px`);
+}
 function visual(el, o) {
   const icono = ['zapatito', 'osito', 'mechon', 'pulsera', 'chupete', 'foto', 'ecografia', 'carta', 'dibujo', 'vhs', 'cajita', 'mantita', 'autito', 'flor', 'diente', 'sonajero'].includes(o.tipo)
     ? o.tipo : 'cajita';
@@ -488,13 +498,23 @@ function pintarPerfil() {
 
   const vit = $('#vitrina');
   vit.hidden = !hay;
-  vit.replaceChildren(...ordenados(p).map(o => {
+  const objetos = ordenados(p);
+  vit.dataset.cantidad = String(objetos.length);
+  const piezas = objetos.map((o, i) => {
     const n = clon('t-pieza');
     n.href = rutaObjeto(p, o);
     visual($('.pieza-visual', n), o);
-    llenar(n, { nombre: o.nombre, fecha: fecha(o.fecha) || texto('sin-fecha') });
+    if (objetos.length === 1 || i % 2) n.classList.add('pieza-invertida');
+    llenar(n, {
+      nombre: o.nombre,
+      descripcion: o.descripcion,
+      fecha: o.fecha ? '' : texto('sin-fecha'),
+      anio: o.fecha ? o.fecha.slice(0, 4) : ''
+    });
     return n;
-  }));
+  });
+  vit.replaceChildren(...piezas);
+  requestAnimationFrame(actualizarControlVitrina);
 }
 
 function pintarObjeto() {
@@ -819,6 +839,13 @@ document.addEventListener('change', e => {
     });
   }
 });
+$('#vitrina-desplazamiento').addEventListener('input', e => {
+  const vit = $('#vitrina');
+  vit.scrollLeft = Number(e.currentTarget.value);
+  actualizarControlVitrina();
+});
+$('#vitrina').addEventListener('scroll', actualizarControlVitrina, { passive: true });
+window.addEventListener('resize', actualizarControlVitrina);
 $('#foto-objeto').addEventListener('change', async e => {
   if (actual.p?.soloLectura) return;
   const archivo = e.target.files[0];

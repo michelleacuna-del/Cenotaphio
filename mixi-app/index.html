@@ -105,10 +105,17 @@
 
       <section class="seccion cenotafio-diseno">
         <div class="cenotafio-recuadros" aria-label="Ejemplos de cenotafios">
-          <img class="cenotafio-recuadro" src="files/web_diseñoMesa de trabajo 3recuadros.svg" alt="Recuadros de cenotafios">
           <div class="cenotafio-texto-svg">
-            <h2>¿Qué es<br>un cenotafio?</h2>
-            <p>El cenotafio es una edificación simbólica destinada a funcionar como sitio de memoria en honor a una persona. En estos sitios participan familiares que resguardan recuerdos y memorias.</p>
+            <div class="cenotafio-texto-contenido">
+              <h2>¿Qué es<br>un cenotafio?</h2>
+              <p>El cenotafio es un monumento simbólico creado en honor a una persona fallecida. A diferencia de los ataúdes, el cenotafio no resguarda un cuerpo físico, sino que simboliza un espacio de memorias, en donde participan familiares y comunidad para expresarse en torno a la persona fallecida.</p>
+              <p>La plataforma trae estas características al mundo digital: Un espacio íntimo donde una madre puede conectar con su hijo/a a través de la conservación de recuerdos y la expresión de su proceso de duelo.</p>
+            </div>
+            <div class="cenotafio-imagenes" aria-label="Ejemplos de cenotafios">
+              <img src="files/web_diseñoMesa de trabajo 12cenotafioss.png" alt="Cenotafio circular con un cielo estrellado" loading="lazy" decoding="async">
+              <img src="files/web_diseñoMesa de trabajo 13cenotafioss.png" alt="Cenotafio circular con un símbolo central" loading="lazy" decoding="async">
+              <img src="files/web_diseñoMesa de trabajo 14cenotafioss.png" alt="Cenotafio con una gran cúpula" loading="lazy" decoding="async">
+            </div>
           </div>
           <div class="cenotafio-panel-cafe">
             <h2 class="cenotafio-titulo-cafe">¿De qué<br>trata esto?</h2>
@@ -195,21 +202,25 @@
           <p class="bio" data-campo="bio"></p>
           <p class="bio" data-campo="proceso_perdida"></p>
           <div class="acciones">
-            <button class="btn btn-suave" type="button" data-accion="editar-perfil">Editar perfil</button>
+            <button class="btn btn-principal btn-relicario" type="button" data-accion="editar-perfil">Editar perfil</button>
             <button class="btn-texto" type="button" data-accion="eliminar-perfil">Eliminar</button>
           </div>
         </div>
       </section>
 
       <section class="archivo">
+        <h2 class="archivo-titulo">Relicario</h2>
         <div class="archivo-barra">
           <div class="herramientas">
-            <button class="btn btn-principal" type="button" data-accion="nuevo-objeto"><svg><use href="#u-mas"/></svg>Añadir recuerdo</button>
+            <button class="btn btn-principal btn-relicario" type="button" data-accion="nuevo-objeto"><svg><use href="#u-mas"/></svg>Añadir recuerdo</button>
           </div>
         </div>
 
         <!-- Vitrina: las piezas salen de <template id="t-pieza"> -->
         <div class="vitrina" id="vitrina"></div>
+        <div class="vitrina-control" id="vitrina-control" hidden>
+          <input id="vitrina-desplazamiento" type="range" min="0" max="0" value="0" aria-label="Desplazar recuerdos">
+        </div>
 
         <div class="vacio vitrina-vacia" id="vacio">
           <p>Aún no hay recuerdos guardados. Puedes empezar por uno pequeño.</p>
@@ -318,8 +329,12 @@
   <template id="t-pieza">
     <a class="pieza">
       <span class="pieza-visual"></span>
-      <span class="pieza-nombre" data-campo="nombre"></span>
-      <span class="pieza-fecha" data-campo="fecha"></span>
+      <span class="pieza-contenido">
+        <span class="pieza-nombre" data-campo="nombre"></span>
+        <span class="pieza-descripcion" data-campo="descripcion"></span>
+        <span class="pieza-fecha" data-campo="fecha"></span>
+      </span>
+      <span class="pieza-anio" data-campo="anio"></span>
     </a>
   </template>
 
