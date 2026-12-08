@@ -275,21 +275,6 @@ function llenar(raiz, datos) {
     el.hidden = v === '';
   }
 }
-function sincronizarControlVitrina(vit, contenedor, control) {
-  const max = Math.max(0, vit.scrollWidth - vit.clientWidth);
-  control.max = String(Math.ceil(max));
-  control.value = String(Math.round(vit.scrollLeft));
-  contenedor.hidden = max <= 1;
-  const avance = max ? vit.scrollLeft / max : 0;
-  const recorrido = Math.max(0, contenedor.clientWidth - 60);
-  contenedor.style.setProperty('--posicion-control', `${4 + avance * recorrido}px`);
-}
-function actualizarControlVitrina() {
-  sincronizarControlVitrina($('#vitrina'), $('#vitrina-control'), $('#vitrina-desplazamiento'));
-}
-function actualizarControlVitrinaExplorada() {
-  sincronizarControlVitrina($('#explorar-vitrina'), $('#explorar-vitrina-control'), $('#explorar-vitrina-desplazamiento'));
-}
 function visual(el, o) {
   const icono = ['zapatito', 'osito', 'mechon', 'pulsera', 'chupete', 'foto', 'ecografia', 'carta', 'dibujo', 'vhs', 'cajita', 'mantita', 'autito', 'flor', 'diente', 'sonajero'].includes(o.tipo)
     ? o.tipo : 'cajita';
@@ -511,7 +496,6 @@ function mostrarAltarExplorado(id) {
 
   const dialogo = $('#d-explorar-altar');
   if (!dialogo.open) dialogo.showModal();
-  requestAnimationFrame(actualizarControlVitrinaExplorada);
 }
 
 function puntoCieloValido(punto) {
@@ -662,7 +646,6 @@ function pintarPerfil() {
     return n;
   });
   vit.replaceChildren(...piezas);
-  requestAnimationFrame(actualizarControlVitrina);
 }
 
 function pintarMensajesHijo(perfil) {
@@ -1247,22 +1230,6 @@ document.addEventListener('change', e => {
       mostrarArchivo(input);
     });
   }
-});
-$('#vitrina-desplazamiento').addEventListener('input', e => {
-  const vit = $('#vitrina');
-  vit.scrollLeft = Number(e.currentTarget.value);
-  actualizarControlVitrina();
-});
-$('#vitrina').addEventListener('scroll', actualizarControlVitrina, { passive: true });
-$('#explorar-vitrina-desplazamiento').addEventListener('input', e => {
-  const vit = $('#explorar-vitrina');
-  vit.scrollLeft = Number(e.currentTarget.value);
-  actualizarControlVitrinaExplorada();
-});
-$('#explorar-vitrina').addEventListener('scroll', actualizarControlVitrinaExplorada, { passive: true });
-window.addEventListener('resize', () => {
-  actualizarControlVitrina();
-  actualizarControlVitrinaExplorada();
 });
 $('#foto-objeto').addEventListener('change', async e => {
   if (actual.p?.soloLectura) return;

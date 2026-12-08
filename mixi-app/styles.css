@@ -655,11 +655,12 @@ img { display: block; max-width: 100%; }
   .cielo-explorar { height: calc(100svh - 88px); }
 }
 .cielo {
-  position: relative;
+  position: absolute;
+  inset: 0;
   isolation: isolate;
-  flex: 1;
+  flex: none;
   width: 100%;
-  height: auto;
+  height: 100%;
   min-height: 0;
   overflow: hidden;
   margin: 0;
@@ -750,55 +751,61 @@ img { display: block; max-width: 100%; }
   transform: translate(-50%, -50%);
 }
 .cielo-panel {
-  position: relative;
+  position: absolute;
   z-index: 3;
-  order: -1;
-  inset: auto;
-  flex: 0 0 auto;
-  width: 100%;
-  min-height: 202px;
+  pointer-events: none;
+  top: clamp(1.5rem, 5vh, 3.5rem);
+  left: 50%;
+  width: min(calc(100% - 2rem), 42.5rem);
+  min-height: 0;
   margin: 0;
-  padding: 2rem 1rem;
+  padding: clamp(2.5rem, 3vw, 3rem) clamp(1rem, 4vw, 4rem) 2.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: .75rem;
-  border: 0;
-  border-radius: 0;
-  background: #2b2b2b;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 2rem 2rem 0 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .56), rgba(0, 0, 0, .28) 62%, transparent);
   color: #f5efe3;
+  transform: translateX(-50%);
 }
+.cielo-panel select,
+.cielo-panel button,
+.cielo-panel input,
+.cielo-panel label { pointer-events: auto; }
 .cielo-acciones {
   display: flex;
-  width: min(100%, 565px);
-  align-items: flex-end;
+  width: min(100%, 535px);
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: .65rem;
 }
-.cielo-selector { flex: 1; min-width: 0; margin: 0; }
-.cielo-selector span { color: rgba(245, 239, 227, .76); font-size: .78rem; letter-spacing: .16em; }
+.cielo-selector { flex: none; width: 100%; min-width: 0; margin: 0; }
 .cielo-selector select {
   width: 100%;
   min-width: 0;
-  min-height: 56px;
-  padding: .65rem 1rem;
-  border: 1px solid #555;
+  min-height: 0;
+  padding: .45rem 1rem;
+  border: 1px solid #000;
   border-radius: 0;
-  background: #2b2b2b;
-  color: #d3d0cc;
-  color-scheme: dark;
-  font: inherit;
-  font-size: 1.08rem;
+  background: #fffdee;
+  color: #777;
+  color-scheme: light;
+  font: 400 .8rem/1 'PPFraktionMono', monospace;
 }
+.cielo-selector select:disabled { opacity: 1; }
+.cielo-panel h2 { margin: 0 0 .25rem; font: 400 1rem/1.3 'PPFraktionMono', monospace; letter-spacing: .03em; text-transform: uppercase; }
 .cielo-acciones .btn-principal {
-  flex: 0 0 36%;
-  min-height: 60px;
-  border-color: #000;
-  background: #fff;
-  color: #2b2b2b;
+  flex: 0 0 auto;
+  width: min(100%, 236px);
+  min-height: 0;
+  background: #98e7f8;
+  color: #1d2730;
 }
-.cielo-acciones .btn-principal:hover { background: #f2f2f2; }
+.cielo-acciones .btn-principal:hover { background: #b0effb; }
 .cielo-acciones .btn-principal:disabled { cursor: default; }
 #cielo-seleccion { margin: 0; font-size: 1.05rem; }
 .cielo-mensaje { margin: .25rem 0 0; color: rgba(245, 239, 227, .76); font-size: .82rem; }
@@ -1079,7 +1086,6 @@ img { display: block; max-width: 100%; }
   margin: 0;
 }
 #d-explorar-altar .vitrina,
-#d-explorar-altar .vitrina-control,
 #d-explorar-altar .vitrina-vacia { grid-column: 1 / -1; }
 #d-explorar-altar .vitrina {
   grid-row: 2;
@@ -1098,7 +1104,6 @@ img { display: block; max-width: 100%; }
 }
 #d-explorar-altar .pieza-visual { width: min(100%, 16rem); aspect-ratio: 4 / 5; }
 #d-explorar-altar .pieza-contenido { max-width: 34ch; }
-#d-explorar-altar .vitrina-control { grid-row: 3; margin: .5rem 0 0; }
 #d-explorar-altar .vitrina-vacia { grid-row: 3; }
 
 .archivo { padding-top: 2.5rem; }
@@ -1300,8 +1305,7 @@ img { display: block; max-width: 100%; }
   overscroll-behavior-inline: contain;
   padding-bottom: .75rem;
   scroll-snap-type: x mandatory;
-  scrollbar-color: var(--ink) var(--surface);
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 .vitrina[data-cantidad="1"] { justify-content: center; }
 .vitrina[data-cantidad="2"] { justify-content: space-between; }
@@ -1321,39 +1325,7 @@ img { display: block; max-width: 100%; }
 .vitrina[data-cantidad="2"]::before { left: 33.333%; }
 .vitrina[data-cantidad="1"]::after,
 .vitrina[data-cantidad="2"]::after { left: 66.666%; }
-.vitrina::-webkit-scrollbar { height: 12px; }
-.vitrina::-webkit-scrollbar-track { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-.vitrina::-webkit-scrollbar-thumb { border: 2px solid var(--surface); border-radius: 999px; background: var(--ink); }
-.vitrina-control {
-  position: relative;
-  height: 1.6rem;
-  margin: 1.5rem 0 2rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-}
-.vitrina-control::after {
-  position: absolute;
-  top: 3px;
-  left: var(--posicion-control, 4px);
-  width: 3.25rem;
-  height: 1rem;
-  border-radius: 999px;
-  background: #2b2b2b;
-  content: '';
-  pointer-events: none;
-}
-#vitrina-desplazamiento {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.vitrina-control:has(#vitrina-desplazamiento:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.vitrina::-webkit-scrollbar { display: none; }
 .pieza {
   position: relative;
   display: flex;
@@ -1750,7 +1722,6 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   #d-explorar-altar .archivo { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding-top: 1.25rem; }
   #d-explorar-altar .archivo-titulo { grid-column: 1; grid-row: 1; font-size: clamp(1.3rem, 6vw, 1.8rem); }
   #d-explorar-altar .vitrina { grid-row: 2; }
-  #d-explorar-altar .vitrina-control,
   #d-explorar-altar .vitrina-vacia { grid-row: 3; }
   #d-explorar-altar .pieza { gap: .75rem; padding: .75rem .25rem; }
   #perfiles {
@@ -1890,10 +1861,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .pie-logo,
   .pie-enlaces { align-self: flex-start; }
   .pie p { max-width: 100%; overflow-wrap: anywhere; }
-  .cielo-panel { min-height: 180px; padding: 1.5rem 1rem; }
-  .cielo-acciones { align-items: flex-end; gap: .5rem; }
-  .cielo-selector select { padding-inline: .65rem; font-size: .9rem; }
-  .cielo-acciones .btn-principal { flex-basis: 40%; padding-inline: .65rem; font-size: .9rem; }
+  .cielo-panel { width: min(calc(100% - 1.5rem), 42.5rem); padding: 2rem .75rem; }
+  .cielo-acciones { align-items: center; gap: .5rem; }
+  .cielo-selector select { padding-inline: .65rem; }
   .cielo-coordenadas { align-items: stretch; flex-direction: column; }
   .cielo-coordenadas label { min-width: 0; }
 }

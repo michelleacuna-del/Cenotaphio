@@ -162,13 +162,14 @@
           <div class="cielo-estrellas" id="cielo-estrellas"></div>
         </div>
         <div class="cielo-panel">
+          <h2>Ubica un altar en el cielo</h2>
           <div class="cielo-detalle oculto">
             <p id="cielo-seleccion" role="status" aria-live="polite">Cada estrella guarda un lugar de memoria.</p>
             <p id="cielo-mensaje" class="cielo-mensaje" role="status" aria-live="polite"></p>
           </div>
           <div class="cielo-acciones">
             <label class="campo cielo-selector" for="altar-explorar">
-              <span>Altar</span>
+              <span class="oculto">Altar</span>
               <select id="altar-explorar" disabled>
                 <option value="">Inicia sesión o crea una cuenta</option>
               </select>
@@ -210,9 +211,6 @@
           <section class="archivo" id="explorar-perfil-archivo" hidden>
             <h2 class="archivo-titulo">Relicario</h2>
             <div class="vitrina" id="explorar-vitrina"></div>
-            <div class="vitrina-control" id="explorar-vitrina-control" hidden>
-              <input id="explorar-vitrina-desplazamiento" type="range" min="0" max="0" value="0" aria-label="Desplazar recuerdos del altar">
-            </div>
             <div class="vacio vitrina-vacia" id="explorar-vitrina-vacia" hidden>
               <p>Aún no hay recuerdos compartidos para este altar.</p>
             </div>
@@ -254,9 +252,6 @@
 
         <!-- Vitrina: las piezas salen de <template id="t-pieza"> -->
         <div class="vitrina" id="vitrina"></div>
-        <div class="vitrina-control" id="vitrina-control" hidden>
-          <input id="vitrina-desplazamiento" type="range" min="0" max="0" value="0" aria-label="Desplazar recuerdos">
-        </div>
 
         <div class="vacio vitrina-vacia" id="vacio">
           <p>Aún no hay recuerdos guardados. Puedes empezar por uno pequeño.</p>
