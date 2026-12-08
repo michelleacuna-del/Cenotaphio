@@ -497,8 +497,7 @@ function mostrarAltarExplorado(id) {
       llenar(pieza, {
         nombre: objeto.nombre,
         descripcion: objeto.descripcion,
-        fecha: objeto.fecha ? '' : texto('sin-fecha'),
-        anio: objeto.fecha ? objeto.fecha.slice(0, 4) : ''
+        fecha: objeto.fecha ? '' : texto('sin-fecha')
       });
       return pieza;
     }));
@@ -658,8 +657,7 @@ function pintarPerfil() {
     llenar(n, {
       nombre: o.nombre,
       descripcion: o.descripcion,
-      fecha: o.fecha ? '' : texto('sin-fecha'),
-      anio: o.fecha ? o.fecha.slice(0, 4) : ''
+      fecha: o.fecha ? '' : texto('sin-fecha')
     });
     return n;
   });
