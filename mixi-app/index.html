@@ -157,7 +157,7 @@
     <!-- ================= 3. EXPLORAR ================= -->
     <section data-vista="explorar" hidden>
       <section class="cielo-explorar" aria-label="Altares en el cielo compartido">
-        <div class="cielo" id="cielo" role="group" aria-label="Cielo estrellado. Selecciona un altar para ver su nombre o elige un punto vacío para ubicar tu altar.">
+        <div class="cielo" id="cielo" role="group" aria-label="Cielo estrellado. Selecciona un altar en el menú, pulsa Elegir un punto y haz clic en el cielo para ubicarlo.">
           <span class="cielo-luna" aria-hidden="true"></span>
           <div class="cielo-estrellas" id="cielo-estrellas"></div>
         </div>
@@ -176,13 +176,7 @@
             </label>
             <button class="btn btn-principal" id="cielo-ubicar" type="button" disabled>Elegir un punto</button>
           </div>
-          <fieldset class="cielo-coordenadas" id="cielo-coordenadas" hidden>
-            <legend>Elegir un punto con el teclado</legend>
-            <label>Horizontal <input id="cielo-x" type="range" min="4" max="96" value="50"></label>
-            <label>Vertical <input id="cielo-y" type="range" min="8" max="92" value="50"></label>
-            <button class="btn btn-suave" id="cielo-guardar-punto" type="button">Guardar este punto</button>
-          </fieldset>
-          <p class="cielo-ayuda oculto" id="cielo-ayuda">Selecciona un altar y guarda un punto para que aparezca en Explorar. La posición es simbólica y no muestra una dirección.</p>
+          <p class="cielo-ayuda" id="cielo-ayuda" hidden></p>
         </div>
       </section>
     </section>
@@ -302,16 +296,11 @@
           <h1 data-campo="nombre"></h1>
           <dl class="datos">
             <div><dt>Fecha</dt><dd data-campo="fecha"></dd></div>
-            <div><dt>Dónde se guarda</dt><dd data-campo="lugar"></dd></div>
           </dl>
           <p class="descripcion" data-campo="descripcion"></p>
 
           <h2 class="subtitulo">Su historia</h2>
           <p class="historia" data-campo="historia"></p>
-
-          <h2 class="subtitulo">Unido a</h2>
-          <div class="uniones-lista" id="uniones"></div>
-          <p class="sin-uniones" id="sin-uniones">Aún no está unido a otros recuerdos.</p>
 
           <div class="acciones">
             <button class="btn btn-suave" type="button" data-accion="editar-objeto">Editar</button>
@@ -384,13 +373,6 @@
         <span class="pieza-descripcion" data-campo="descripcion"></span>
         <span class="pieza-fecha" data-campo="fecha"></span>
       </span>
-    </a>
-  </template>
-
-  <template id="t-union">
-    <a class="union">
-      <span class="union-visual"></span>
-      <span><strong data-campo="nombre"></strong><em data-campo="nota"></em></span>
     </a>
   </template>
 

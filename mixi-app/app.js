@@ -144,6 +144,14 @@ async function borrarVideosGuardados(videos) {
   }
 }
 
+async function urlVideoFirmada(video) {
+  if (!clienteSupabase) throw new Error('Falta la configuración de almacenamiento de videos.');
+  const { data, error } = await clienteSupabase.storage.from(VIDEO_BUCKET)
+    .createSignedUrl(video.path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 async function cargarVideo(pedestal, video, objeto) {
   const reproductor = document.createElement('video');
   reproductor.controls = true;
@@ -152,10 +160,9 @@ async function cargarVideo(pedestal, video, objeto) {
   reproductor.setAttribute('aria-label', `Video de ${objeto.nombre}`);
   pedestal.replaceChildren(reproductor);
   try {
-    const { data, error } = await clienteSupabase.storage.from(VIDEO_BUCKET)
-      .createSignedUrl(video.path, 3600);
-    if (error) throw error;
-    if (actual.o === objeto && reproductor.isConnected) reproductor.src = data.signedUrl;
+    const url = await urlVideoFirmada(video);
+    if (actual.o !== objeto || !reproductor.isConnected) return;
+    reproductor.src = url;
   } catch (error) {
     console.error('No se pudo cargar el video del recuerdo.', error);
     if (actual.o === objeto && reproductor.isConnected) {
@@ -277,13 +284,47 @@ function llenar(raiz, datos) {
     el.hidden = v === '';
   }
 }
-function visual(el, o) {
+function indicarVideoNoDisponible(el) {
+  const mensaje = document.createElement('span');
+  mensaje.className = 'pieza-video-error';
+  mensaje.textContent = 'Video no disponible';
+  el.replaceChildren(mensaje);
+}
+
+async function cargarMiniaturaVideo(el, video, objeto) {
+  const miniatura = document.createElement('video');
+  miniatura.className = 'pieza-video';
+  miniatura.muted = true;
+  miniatura.loop = true;
+  miniatura.autoplay = true;
+  miniatura.playsInline = true;
+  miniatura.preload = 'metadata';
+  miniatura.setAttribute('aria-hidden', 'true');
+  miniatura.tabIndex = -1;
+  miniatura.addEventListener('error', () => {
+    if (!miniatura.isConnected) return;
+    console.error(`No se pudo reproducir la miniatura del video «${objeto.nombre}».`, miniatura.error);
+    indicarVideoNoDisponible(el);
+  }, { once: true });
+  el.replaceChildren(miniatura);
+  try {
+    const url = await urlVideoFirmada(video);
+    if (miniatura.isConnected) miniatura.src = url;
+  } catch (error) {
+    if (!miniatura.isConnected) return;
+    console.error(`No se pudo cargar la miniatura del video «${objeto.nombre}».`, error);
+    indicarVideoNoDisponible(el);
+  }
+}
+
+function visual(el, o, reproducirVideo = false) {
   const icono = ['zapatito', 'osito', 'mechon', 'pulsera', 'chupete', 'foto', 'ecografia', 'carta', 'dibujo', 'vhs', 'cajita', 'mantita', 'autito', 'flor', 'diente', 'sonajero'].includes(o.tipo)
     ? o.tipo : 'cajita';
-  el.innerHTML = o.foto ? '<img alt="">' : o.video
+  el.innerHTML = o.foto ? '<img alt="">' : o.video && !reproducirVideo
     ? '<svg class="icono" viewBox="0 0 24 24"><use href="#u-video"/></svg>'
     : `<svg class="icono" viewBox="0 0 64 64"><use href="#i-${icono}"/></svg>`;
   if (o.foto) el.firstChild.src = o.foto;
+  if (o.video && reproducirVideo) void cargarMiniaturaVideo(el, o.video, o);
 }
 function retrato(el, p) {
   el.innerHTML = p.foto ? '<img alt="">' : '<span class="inicial" aria-hidden="true"></span>';
@@ -397,8 +438,8 @@ function pintarCielo() {
     estrellas.append(estrella);
   }
   cielo.setAttribute('aria-label', altares.length
-    ? `Cielo estrellado con ${altares.length} altares ubicados. Selecciona una estrella para ver su nombre.`
-    : 'Cielo estrellado sin altares ubicados todavía.');
+    ? `Cielo estrellado con ${altares.length} altares ubicados. Selecciona una estrella para ver su nombre. Para ubicar un altar, elígelo en el menú, pulsa Elegir un punto y haz clic en el cielo.`
+    : 'Cielo estrellado sin altares ubicados todavía. Para ubicar un altar, elígelo en el menú, pulsa Elegir un punto y haz clic en el cielo.');
   const seleccionado = altares.find(altar => claveAltar(altar.owner_id, altar.id) === altarSeleccionado);
   if (seleccionado) {
     $('#cielo-seleccion').textContent =
@@ -491,7 +532,7 @@ function mostrarAltarExplorado(id, ownerId) {
     vitrina.replaceChildren(...objetos.map(objeto => {
       const pieza = clon('t-pieza');
       pieza.href = rutaObjeto(perfil, objeto);
-      visual($('.pieza-visual', pieza), objeto);
+      visual($('.pieza-visual', pieza), objeto, true);
       llenar(pieza, {
         nombre: objeto.nombre,
         descripcion: objeto.descripcion,
@@ -515,31 +556,14 @@ function puntoCieloValido(punto) {
   return punto && coordenada(punto.x, 100) !== null && coordenada(punto.y, 100) !== null;
 }
 
-function actualizarPreviaCielo() {
-  const estrellas = $('#cielo-estrellas');
-  let previa = $('.cielo-previa', estrellas);
-  if (!previa) {
-    previa = document.createElement('span');
-    previa.className = 'cielo-previa';
-    previa.setAttribute('aria-hidden', 'true');
-    estrellas.append(previa);
-  }
-  previa.style.left = `${$('#cielo-x').value}%`;
-  previa.style.top = `${$('#cielo-y').value}%`;
-}
-
 function iniciarUbicacion() {
   const perfil = perfilesVisibles().find(p => p.id === $('#altar-explorar').value);
   if (!perfil || perfil.soloLectura) return;
   altarEnColocacion = perfil.id;
-  const punto = puntoCieloValido(perfil.puntoCielo) ? perfil.puntoCielo : { x: 50, y: 50 };
-  $('#cielo-x').value = punto.x;
-  $('#cielo-y').value = punto.y;
   $('#cielo').classList.add('ubicando');
-  $('#cielo-coordenadas').hidden = false;
-  $('#cielo-ayuda').textContent = 'Toca un punto dentro de la imagen o ajusta la posición con los controles y guárdala.';
-  $('#cielo-mensaje').textContent = `Elige un punto para el altar de ${perfil.nombre}. Al guardarlo, se mostrará en Explorar.`;
-  actualizarPreviaCielo();
+  $('#cielo-ayuda').textContent = `Haz clic en el cielo para ubicar el altar de ${perfil.nombre}.`;
+  $('#cielo-ayuda').hidden = false;
+  $('#cielo-mensaje').textContent = `Haz clic en el cielo para ubicar el altar de ${perfil.nombre}.`;
 }
 
 function guardarPuntoCielo(x, y) {
@@ -547,8 +571,7 @@ function guardarPuntoCielo(x, y) {
   if (!perfil || perfil.soloLectura) {
     altarEnColocacion = null;
     $('#cielo').classList.remove('ubicando');
-    $('#cielo-coordenadas').hidden = true;
-    $('.cielo-previa', $('#cielo-estrellas'))?.remove();
+    $('#cielo-ayuda').hidden = true;
     pintarCielo();
     return;
   }
@@ -558,8 +581,7 @@ function guardarPuntoCielo(x, y) {
   altarSeleccionado = claveAltar(usuarioActual.id, perfil.id);
   altarEnColocacion = null;
   $('#cielo').classList.remove('ubicando');
-  $('#cielo-coordenadas').hidden = true;
-  $('.cielo-previa', $('#cielo-estrellas'))?.remove();
+  $('#cielo-ayuda').hidden = true;
   $('#cielo-mensaje').textContent = 'El punto es simbólico; no muestra una dirección.';
   guardar();
   pintarCielo();
@@ -568,6 +590,14 @@ function guardarPuntoCielo(x, y) {
 }
 
 $('#cielo').addEventListener('click', e => {
+  const areaEstrellas = $('#cielo-estrellas');
+  if (altarEnColocacion && areaEstrellas.contains(e.target)) {
+    const rect = areaEstrellas.getBoundingClientRect();
+    const x = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+    guardarPuntoCielo(x, y);
+    return;
+  }
   const estrella = e.target.closest('.cielo-estrella');
   if (estrella) {
     const altar = estrella.dataset.altar;
@@ -581,31 +611,17 @@ $('#cielo').addEventListener('click', e => {
     const nombre = local?.nombre || publico?.nombre || 'este altar';
     $('#cielo-seleccion').textContent =
       `Altar de ${nombre} · su ubicación es simbólica y no muestra una dirección.`;
-    if (altarEnColocacion) $('#cielo-mensaje').textContent = 'Toca un punto dentro de la imagen para ubicar el altar que elegiste.';
     mostrarAltarExplorado(altar, ownerId);
     return;
   }
-  if (!altarEnColocacion) return;
-  const areaEstrellas = $('#cielo-estrellas');
-  if (!areaEstrellas.contains(e.target)) return;
-  const rect = areaEstrellas.getBoundingClientRect();
-  const x = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
-  const y = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-  guardarPuntoCielo(x, y);
 });
 $('#altar-explorar').addEventListener('change', () => {
   altarEnColocacion = null;
   $('#cielo').classList.remove('ubicando');
-  $('#cielo-coordenadas').hidden = true;
-  $('.cielo-previa', $('#cielo-estrellas'))?.remove();
+  $('#cielo-ayuda').hidden = true;
   $('#cielo-mensaje').textContent = '';
 });
 $('#cielo-ubicar').addEventListener('click', iniciarUbicacion);
-$('#cielo-x').addEventListener('input', actualizarPreviaCielo);
-$('#cielo-y').addEventListener('input', actualizarPreviaCielo);
-$('#cielo-guardar-punto').addEventListener('click', () => {
-  guardarPuntoCielo(Number($('#cielo-x').value), Number($('#cielo-y').value));
-});
 async function cargarAltaresPublicos() {
   try {
     if (clienteSupabase) {
@@ -652,7 +668,7 @@ function pintarPerfil() {
   const piezas = objetos.map(o => {
     const n = clon('t-pieza');
     n.href = rutaObjeto(p, o);
-    visual($('.pieza-visual', n), o);
+    visual($('.pieza-visual', n), o, true);
     llenar(n, {
       nombre: o.nombre,
       descripcion: o.descripcion,
@@ -760,7 +776,7 @@ function pintarObjeto() {
   llenar(sec, {
     nombre: o.nombre, perfil: p.nombre, tipo: tipo === o.nombre ? '' : tipo || texto('tipo-desconocido'),
     separadorTipo: tipo && tipo !== o.nombre ? ' · ' : '',
-    fecha: fecha(o.fecha) || texto('sin-fecha'), lugar: o.lugar || texto('sin-lugar'), descripcion: o.descripcion,
+    fecha: fecha(o.fecha) || texto('sin-fecha'), descripcion: o.descripcion,
     historia: o.historia || texto('sin-historia'), posicion: texto('posicion', { n: i + 1, total: n })
   });
   $('#enlace-perfil').href = '#/perfil/' + p.id;
@@ -775,18 +791,6 @@ function pintarObjeto() {
   $('#foto-texto').textContent = texto((o.foto || o.video) ? 'foto-cambiar' : 'foto-subir');
   $('.objeto-texto .acciones', sec).hidden = !!p.soloLectura;
 
-  const uniones = p.conexiones.filter(c => c.a === o.id || c.b === o.id).map(c => {
-    const otro = p.objetos.find(x => x.id === (c.a === o.id ? c.b : c.a)), el = clon('t-union');
-    el.href = rutaObjeto(p, otro);
-    visual($('.union-visual', el), otro);
-    llenar(el, { nombre: otro.nombre, nota: c.nota });
-    return el;
-  });
-  $('#uniones').replaceChildren(...uniones);
-  $('#sin-uniones').hidden = uniones.length > 0;
-  if (!uniones.length) $('#sin-uniones').textContent = p.soloLectura
-    ? 'Este ejemplo de referencia es de solo lectura.'
-    : 'Aún no está unido a otros recuerdos.';
 }
 
 const tiposLegado = {
