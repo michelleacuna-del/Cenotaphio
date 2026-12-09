@@ -5,7 +5,7 @@ La aplicación deja Inicio y Explorar disponibles sin iniciar sesión. Al entrar
 ## Preparar el proyecto
 
 1. Crea un proyecto en Supabase.
-2. En **SQL Editor**, ejecuta el contenido de `supabase-schema.sql`. La tabla activa RLS y solo permite a cada cuenta leer y modificar su propia fila. La función `get_public_altars()` solo expone el nombre, identificador y punto simbólico de altares que eligieron una posición; no da acceso público a la tabla ni a los respaldos completos. El esquema también crea el bucket privado `memory-videos`, con acceso limitado a la carpeta de cada cuenta y un máximo de 50 MB por video.
+2. En **SQL Editor**, ejecuta el contenido de `supabase-schema.sql`. La tabla de respaldos activa RLS y solo permite a cada cuenta leer y modificar su propia fila. `get_public_altars()` expone el identificador público de la cuenta propietaria junto con los datos básicos de altares que eligieron una posición; las funciones de mensajes permiten leer los mensajes de esos altares y publicar o borrar mensajes con una cuenta iniciada, sin exponer los respaldos ni conceder acceso directo a la tabla. El esquema también crea el bucket privado `memory-videos`, con acceso limitado a la carpeta de cada cuenta y un máximo de 50 MB por video.
 3. En **Authentication → URL Configuration**, configura como **Site URL** `https://miacunaparra.github.io/Cenotaphio/` y agrega esa misma dirección a **Redirect URLs**. Agrega también las URLs locales que utilizarás para desarrollo.
 4. En **Authentication → Providers → Email**, habilita correo y contraseña. La confirmación de correo puede requerir configurar SMTP para el dominio de producción.
 5. Copia la **Project URL** y la **publishable key** (o la `anon` key heredada) a `supabase-config.js`, en `url` y `anonKey`. La configuración de este sitio ya está completada con esos valores públicos.
@@ -13,7 +13,7 @@ La aplicación deja Inicio y Explorar disponibles sin iniciar sesión. Al entrar
 
 La clave publishable/anon se usa en el navegador; nunca pongas una `service_role` o clave secreta en este archivo. La protección de los datos depende de las políticas RLS del esquema.
 
-Un altar solo aparece en Explorar cuando la persona elige y guarda un punto simbólico para él. Al guardarlo se hace visible su nombre y esa posición; no es una dirección ni una ubicación física. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que su dueña o dueño vuelva a guardar un punto. Si ya tenías el esquema instalado, vuelve a ejecutar el SQL actualizado para quitar la antigua función pública de recuerdos, habilitar `get_public_altars()` y crear las políticas del bucket privado de videos. La aplicación acepta videos MP4, MOV y WebM.
+Un altar solo aparece en Explorar cuando la persona elige y guarda un punto simbólico para él. Al guardarlo se hace visible su nombre y esa posición; no es una dirección ni una ubicación física. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que su dueña o dueño vuelva a guardar un punto. Los mensajes de los desplegables de Explorar son públicos; para publicar o eliminar un mensaje hay que iniciar sesión. La persona dueña del altar y quien escribió el mensaje pueden eliminarlo. Si ya tenías el esquema instalado, vuelve a ejecutar el SQL actualizado para habilitar estas funciones, quitar la antigua función pública de recuerdos y crear las políticas del bucket privado de videos. La aplicación acepta videos MP4, MOV y WebM.
 
 ## Datos guardados anteriormente en este navegador
 

@@ -62,6 +62,8 @@ const perfilValido = p => p && typeof p.id === 'string' && typeof p.nombre === '
     m && typeof m.id === 'string' && typeof m.texto === 'string'
     && typeof m.fecha === 'string' && Number.isFinite(Date.parse(m.fecha))));
 let altaresPublicos = [], altaresPublicosListos = false, altaresPublicosPromesa, altarEnColocacion = null, altarSeleccionado = null;
+let altarMensajesActual = null, tokenCargaMensajes = 0;
+const claveAltar = (ownerId, altarId) => `${ownerId}:${altarId}`;
 
 function guardar() {
   if (!estado || !usuarioActual || !clienteSupabase) return;
@@ -367,15 +369,14 @@ function altaresLocalesPublicos() {
 function pintarCielo() {
   const cielo = $('#cielo'), estrellas = $('#cielo-estrellas'), selector = $('#altar-explorar');
   const perfiles = perfilesVisibles();
-  const perfilesPorId = new Map(perfiles.map(p => [p.id, p]));
-  const remotos = altaresPublicos.filter(altar => !perfilesPorId.has(altar.id)
-    || !perfilesPorId.get(altar.id).privado);
+  const perfilesPorClave = new Map(perfiles.map(p => [claveAltar(usuarioActual?.id, p.id), p]));
+  const remotos = altaresPublicos.filter(altar => !perfilesPorClave.get(claveAltar(altar.owner_id, altar.id))?.privado);
   const locales = altaresLocalesPublicos().filter(p => puntoCieloValido(p.puntoCielo)).map(p => ({
-    id: p.id, nombre: p.nombre, x: p.puntoCielo.x, y: p.puntoCielo.y
+    id: p.id, owner_id: usuarioActual.id, nombre: p.nombre, x: p.puntoCielo.x, y: p.puntoCielo.y
   }));
-  const idsLocales = new Set(locales.map(altar => altar.id));
+  const idsLocales = new Set(locales.map(altar => claveAltar(altar.owner_id, altar.id)));
   const altares = [
-    ...remotos.filter(altar => !idsLocales.has(altar.id)),
+    ...remotos.filter(altar => !idsLocales.has(claveAltar(altar.owner_id, altar.id))),
     ...locales
   ];
   estrellas.replaceChildren();
@@ -386,8 +387,9 @@ function pintarCielo() {
     estrella.style.left = `${altar.x}%`;
     estrella.style.top = `${altar.y}%`;
     estrella.dataset.altar = altar.id;
+    estrella.dataset.ownerId = altar.owner_id;
     estrella.setAttribute('aria-label', `Altar de ${altar.nombre}`);
-    estrella.setAttribute('aria-pressed', String(altar.id === altarSeleccionado));
+    estrella.setAttribute('aria-pressed', String(claveAltar(altar.owner_id, altar.id) === altarSeleccionado));
     const nombre = document.createElement('span');
     nombre.className = 'cielo-nombre';
     nombre.textContent = altar.nombre;
@@ -397,7 +399,7 @@ function pintarCielo() {
   cielo.setAttribute('aria-label', altares.length
     ? `Cielo estrellado con ${altares.length} altares ubicados. Selecciona una estrella para ver su nombre.`
     : 'Cielo estrellado sin altares ubicados todavía.');
-  const seleccionado = altares.find(altar => altar.id === altarSeleccionado);
+  const seleccionado = altares.find(altar => claveAltar(altar.owner_id, altar.id) === altarSeleccionado);
   if (seleccionado) {
     $('#cielo-seleccion').textContent =
       `Altar de ${seleccionado.nombre} · su ubicación es simbólica y no muestra una dirección.`;
@@ -434,9 +436,11 @@ function pintarCielo() {
   }
 }
 
-function mostrarAltarExplorado(id) {
-  const perfil = perfilesVisibles().find(p => p.id === id && !p.soloLectura && !p.privado);
-  const publico = altaresPublicos.find(altar => altar.id === id);
+function mostrarAltarExplorado(id, ownerId) {
+  const perfil = usuarioActual?.id === ownerId
+    ? perfilesVisibles().find(p => p.id === id && !p.soloLectura && !p.privado)
+    : null;
+  const publico = altaresPublicos.find(altar => altar.id === id && altar.owner_id === ownerId);
   const nombre = perfil?.nombre || publico?.nombre;
   if (!nombre) return;
 
@@ -468,6 +472,15 @@ function mostrarAltarExplorado(id) {
   const compartido = $('#explorar-perfil-compartido');
   compartido.textContent = 'Este altar comparte su nombre y una ubicación simbólica. No hay más información disponible aquí.';
   compartido.hidden = !!perfil;
+
+  altarMensajesActual = ownerId ? { ownerId, altarId: id } : null;
+  $('#mensajes-publicos-titulo').textContent = `Deja un mensaje para ${nombre}`;
+  $('#mensajes-publicos-lista').replaceChildren();
+  $('#mensajes-publicos-lista').hidden = true;
+  $('#mensaje-publico-estado').textContent = '';
+  configurarFormularioMensajesPublicos();
+  if (altarMensajesActual) void cargarMensajesPublicos(altarMensajesActual);
+  else $('#mensaje-publico-estado').textContent = 'Los mensajes están disponibles para altares públicos.';
 
   const archivo = $('#explorar-perfil-archivo');
   const vitrina = $('#explorar-vitrina');
@@ -542,7 +555,7 @@ function guardarPuntoCielo(x, y) {
   perfil.puntoCielo = { x: +x.toFixed(1), y: +y.toFixed(1) };
   delete perfil.privado;
   const nombre = perfil.nombre;
-  altarSeleccionado = perfil.id;
+  altarSeleccionado = claveAltar(usuarioActual.id, perfil.id);
   altarEnColocacion = null;
   $('#cielo').classList.remove('ubicando');
   $('#cielo-coordenadas').hidden = true;
@@ -558,15 +571,18 @@ $('#cielo').addEventListener('click', e => {
   const estrella = e.target.closest('.cielo-estrella');
   if (estrella) {
     const altar = estrella.dataset.altar;
-    altarSeleccionado = altar;
+    const ownerId = estrella.dataset.ownerId;
+    altarSeleccionado = claveAltar(ownerId, altar);
     $$('.cielo-estrella', $('#cielo')).forEach(el => el.setAttribute('aria-pressed', String(el === estrella)));
-    const local = perfilesVisibles().find(p => p.id === altar);
-    const publico = altaresPublicos.find(p => p.id === altar);
+    const local = usuarioActual?.id === ownerId
+      ? perfilesVisibles().find(p => p.id === altar)
+      : null;
+    const publico = altaresPublicos.find(p => p.id === altar && p.owner_id === ownerId);
     const nombre = local?.nombre || publico?.nombre || 'este altar';
     $('#cielo-seleccion').textContent =
       `Altar de ${nombre} · su ubicación es simbólica y no muestra una dirección.`;
     if (altarEnColocacion) $('#cielo-mensaje').textContent = 'Toca un punto dentro de la imagen para ubicar el altar que elegiste.';
-    mostrarAltarExplorado(altar);
+    mostrarAltarExplorado(altar, ownerId);
     return;
   }
   if (!altarEnColocacion) return;
@@ -597,6 +613,7 @@ async function cargarAltaresPublicos() {
       if (error) throw error;
       if (!Array.isArray(data)) throw new Error('El servicio devolvió un formato de altares no válido.');
       altaresPublicos = data.filter(altar => altar && typeof altar.id === 'string'
+        && typeof altar.owner_id === 'string'
         && typeof altar.nombre === 'string' && typeof altar.x === 'number' && typeof altar.y === 'number'
         && puntoCieloValido({ x: altar.x, y: altar.y }));
       $('#cielo-mensaje').textContent = altaresPublicos.length
@@ -628,8 +645,6 @@ function pintarPerfil() {
   $('.archivo-barra .herramientas', sec).hidden = !!p.soloLectura;
   $('#vacio [data-accion="nuevo-objeto"]').hidden = !!p.soloLectura;
   $('#vacio').hidden = hay > 0;
-  pintarMensajesHijo(p);
-
   const vit = $('#vitrina');
   vit.hidden = !hay;
   const objetos = ordenados(p);
@@ -648,20 +663,22 @@ function pintarPerfil() {
   vit.replaceChildren(...piezas);
 }
 
-function pintarMensajesHijo(perfil) {
-  const formulario = $('#form-mensaje-hijo'), lista = $('#mensajes-hijo-lista');
-  const mensajes = perfil.mensajes || [];
-  const hayMensajes = mensajes.length > 0;
-  $('.mensajes-hijo').hidden = !!perfil.soloLectura && !hayMensajes;
-  $('#mensaje-hijo-vacio').hidden = hayMensajes || !!perfil.soloLectura;
-  $('.mensajes-hijo-contenido').classList.toggle('con-mensajes', hayMensajes);
-  formulario.hidden = !!perfil.soloLectura;
+function configurarFormularioMensajesPublicos() {
+  const permiteEnviar = Boolean(altarMensajesActual && clienteSupabase && usuarioActual);
+  $('#mensaje-publico-texto').disabled = !permiteEnviar;
+  $('#enviar-mensaje-publico').hidden = !permiteEnviar;
+  $('#iniciar-sesion-mensaje').hidden = !altarMensajesActual || !clienteSupabase || !!usuarioActual;
+  $('#iniciar-sesion-mensaje').disabled = !altarMensajesActual || !clienteSupabase;
+}
+
+function pintarMensajesPublicos(mensajes) {
+  const lista = $('#mensajes-publicos-lista');
   lista.replaceChildren(...mensajes.map(mensaje => {
     const item = document.createElement('div');
     item.className = 'mensaje-hijo-item';
     const panel = document.createElement('article');
     panel.className = 'mensaje-hijo-panel';
-    panel.setAttribute('aria-label', 'Mensaje para tu hijo');
+    panel.setAttribute('aria-label', 'Mensaje para esta familia');
     const contenido = document.createElement('p');
     contenido.className = 'mensaje-hijo-contenido';
     contenido.textContent = mensaje.texto;
@@ -674,68 +691,66 @@ function pintarMensajesHijo(perfil) {
     }).format(new Date(mensaje.fecha));
     panel.append(contenido, fechaMensaje);
     item.append(panel);
-    if (!perfil.soloLectura) {
+    if (mensaje.can_delete) {
       const botonEliminar = document.createElement('button');
       botonEliminar.type = 'button';
       botonEliminar.className = 'mensaje-hijo-eliminar';
-      botonEliminar.dataset.accion = 'eliminar-mensaje';
+      botonEliminar.dataset.accion = 'eliminar-mensaje-publico';
       botonEliminar.dataset.mensajeId = mensaje.id;
       botonEliminar.textContent = 'Eliminar mensaje';
       item.append(botonEliminar);
     }
     return item;
   }));
-  lista.hidden = !hayMensajes;
+  lista.hidden = mensajes.length === 0;
 }
 
-async function eliminarMensajeHijo(perfil, mensajeId) {
-  const estadoMensaje = $('#mensaje-hijo-estado');
-  if (!usuarioActual || !clienteSupabase) {
-    estadoMensaje.textContent = 'Inicia sesión para eliminar este mensaje.';
+async function cargarMensajesPublicos(altar) {
+  const token = ++tokenCargaMensajes;
+  const estadoMensaje = $('#mensaje-publico-estado');
+  if (!clienteSupabase) {
+    estadoMensaje.textContent = 'Los mensajes no están disponibles en este momento.';
     return;
   }
-
-  const usuarioId = usuarioActual.id;
-  const estadoCuenta = estado;
-  const mensajesAnteriores = perfil.mensajes || [];
-  if (!mensajesAnteriores.some(mensaje => mensaje.id === mensajeId)) return;
-  perfil.mensajes = mensajesAnteriores.filter(mensaje => mensaje.id !== mensajeId);
-  pintarMensajesHijo(perfil);
-  estadoMensaje.textContent = 'Eliminando mensaje…';
-  $('#mensajes-hijo-lista').querySelectorAll('.mensaje-hijo-eliminar').forEach(boton => {
-    boton.disabled = true;
-  });
-
+  estadoMensaje.textContent = 'Cargando mensajes…';
   try {
-    const respaldo = guardar();
-    if (!respaldo) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Inicia sesión e inténtalo de nuevo.';
-      return;
-    }
-    await respaldo;
-    if (estado !== estadoCuenta || usuarioActual?.id !== usuarioId) return;
-    if (errorRespaldo) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Revisa tu conexión e inténtalo de nuevo.';
-      return;
-    }
-    estadoMensaje.textContent = 'Mensaje eliminado del relicario.';
+    const { data, error } = await clienteSupabase.rpc('get_public_altar_messages', {
+      p_owner_id: altar.ownerId,
+      p_altar_id: altar.altarId
+    });
+    if (error) throw error;
+    if (token !== tokenCargaMensajes || altarMensajesActual !== altar) return;
+    if (!Array.isArray(data)) throw new Error('El servicio devolvió un formato de mensajes no válido.');
+    const mensajes = data.filter(mensaje => mensaje && typeof mensaje.id === 'string'
+      && typeof mensaje.texto === 'string' && typeof mensaje.fecha === 'string'
+      && Number.isFinite(Date.parse(mensaje.fecha)) && typeof mensaje.can_delete === 'boolean');
+    pintarMensajesPublicos(mensajes);
+    estadoMensaje.textContent = usuarioActual ? '' : 'Inicia sesión para dejar un mensaje.';
   } catch (error) {
-    if (estado === estadoCuenta && usuarioActual?.id === usuarioId) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Inténtalo de nuevo.';
-    }
-    console.error('No se pudo eliminar el mensaje del relicario.', error);
-  } finally {
-    if (estado === estadoCuenta && usuarioActual?.id === usuarioId) {
-      $('#mensajes-hijo-lista').querySelectorAll('.mensaje-hijo-eliminar').forEach(boton => {
-        boton.disabled = false;
-      });
-    }
+    if (token !== tokenCargaMensajes || altarMensajesActual !== altar) return;
+    console.error('No se pudieron cargar los mensajes públicos del altar.', error);
+    estadoMensaje.textContent = 'No se pudieron cargar los mensajes. Inténtalo de nuevo.';
+  }
+}
+
+async function eliminarMensajePublico(mensajeId) {
+  const altar = altarMensajesActual;
+  if (!altar || !usuarioActual || !clienteSupabase) return;
+  const estadoMensaje = $('#mensaje-publico-estado');
+  estadoMensaje.textContent = 'Eliminando mensaje…';
+  try {
+    const { error } = await clienteSupabase.rpc('delete_public_altar_message', {
+      p_owner_id: altar.ownerId,
+      p_altar_id: altar.altarId,
+      p_message_id: mensajeId
+    });
+    if (error) throw error;
+    if (altarMensajesActual !== altar) return;
+    await cargarMensajesPublicos(altar);
+    estadoMensaje.textContent = 'Mensaje eliminado.';
+  } catch (error) {
+    console.error('No se pudo eliminar el mensaje público del altar.', error);
+    if (altarMensajesActual === altar) estadoMensaje.textContent = 'No se pudo eliminar el mensaje. Inténtalo de nuevo.';
   }
 }
 
@@ -988,6 +1003,7 @@ function confirmar(clave, datos, accion) {
 function formPerfil(p) {
   const d = $('#d-perfil');
   $('.campo-frase-perfil', d).hidden = !p;
+  $('.campo-bio-perfil', d).hidden = !p;
   $('h2', d).textContent = texto(p ? 'perfil-editar' : 'perfil-nuevo');
   abrir(d, p || {}, (datos, valor) => {
     if (valor !== 'ok') return;
@@ -1077,69 +1093,43 @@ function formObjeto(o) {
   });
 }
 
-$('#form-mensaje-hijo').addEventListener('submit', async e => {
+$('#iniciar-sesion-mensaje').addEventListener('click', () => mostrarAcceso());
+
+$('#form-mensaje-publico').addEventListener('submit', async e => {
   e.preventDefault();
   const formulario = e.currentTarget;
   const campo = formulario.elements.mensaje;
-  const estadoMensaje = $('#mensaje-hijo-estado');
+  const estadoMensaje = $('#mensaje-publico-estado');
   const contenido = campo.value.trim();
   campo.setCustomValidity(contenido ? '' : 'Escribe un mensaje antes de enviarlo.');
   if (!formulario.reportValidity()) return;
-
-  const perfil = actual.p;
-  if (!perfil || perfil.soloLectura) {
-    estadoMensaje.textContent = 'No se pueden enviar mensajes desde este altar.';
-    return;
-  }
-  if (!usuarioActual || !clienteSupabase) {
-    estadoMensaje.textContent = 'Inicia sesión para guardar tus mensajes.';
+  if (!altarMensajesActual || !usuarioActual || !clienteSupabase) {
+    estadoMensaje.textContent = 'Inicia sesión para dejar un mensaje en este altar.';
     return;
   }
 
-  const usuarioId = usuarioActual.id;
-  const mensajesAnteriores = perfil.mensajes || [];
-  perfil.mensajes = [...mensajesAnteriores, {
-    id: uid(),
-    texto: contenido,
-    fecha: new Date().toISOString()
-  }];
+  const altar = altarMensajesActual;
   const boton = formulario.querySelector('button[type="submit"]');
   boton.disabled = true;
   campo.disabled = true;
-  estadoMensaje.textContent = 'Guardando tu mensaje…';
-  pintarMensajesHijo(perfil);
-
+  estadoMensaje.textContent = 'Publicando tu mensaje…';
   try {
-    const respaldo = guardar();
-    if (!respaldo) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'No se pudo guardar el mensaje. Inicia sesión e inténtalo de nuevo.';
-      return;
-    }
-    await respaldo;
-    if (usuarioActual?.id !== usuarioId) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'La sesión cambió antes de guardar el mensaje. Inicia sesión e inténtalo de nuevo.';
-      return;
-    }
-    if (errorRespaldo) {
-      perfil.mensajes = mensajesAnteriores;
-      pintarMensajesHijo(perfil);
-      estadoMensaje.textContent = 'No se pudo guardar el mensaje. Revisa tu conexión e inténtalo de nuevo.';
-      return;
-    }
+    const { error } = await clienteSupabase.rpc('add_public_altar_message', {
+      p_owner_id: altar.ownerId,
+      p_altar_id: altar.altarId,
+      p_text: contenido
+    });
+    if (error) throw error;
+    if (altarMensajesActual !== altar) return;
     formulario.reset();
-    estadoMensaje.textContent = 'Mensaje guardado en el relicario.';
+    estadoMensaje.textContent = 'Tu mensaje quedó publicado.';
+    await cargarMensajesPublicos(altar);
   } catch (error) {
-    perfil.mensajes = mensajesAnteriores;
-    pintarMensajesHijo(perfil);
-    console.error('No se pudo guardar el mensaje en el relicario.', error);
-    estadoMensaje.textContent = 'No se pudo guardar el mensaje. Inténtalo de nuevo.';
+    console.error('No se pudo publicar el mensaje en el altar.', error);
+    if (altarMensajesActual === altar) estadoMensaje.textContent = 'No se pudo publicar el mensaje. Inténtalo de nuevo.';
   } finally {
     boton.disabled = false;
-    campo.disabled = false;
+    campo.disabled = !usuarioActual;
   }
 });
 
@@ -1179,11 +1169,9 @@ const acciones = {
       }).finally(() => ir('#/perfil/' + p.id));
     });
   },
-  'eliminar-mensaje': el => {
-    const perfil = actual.p;
-    if (!perfil || perfil.soloLectura) return;
+  'eliminar-mensaje-publico': el => {
     confirmar('borrar-mensaje', {}, () => {
-      void eliminarMensajeHijo(perfil, el.dataset.mensajeId);
+      void eliminarMensajePublico(el.dataset.mensajeId);
     });
   },
 };
@@ -1196,7 +1184,7 @@ document.addEventListener('click', e => {
   }
   const el = e.target.closest('[data-accion]');
   if (!el) return;
-  const soloLectura = new Set(['editar-perfil', 'eliminar-perfil', 'unir', 'nuevo-objeto', 'editar-objeto', 'eliminar-objeto', 'eliminar-mensaje']);
+  const soloLectura = new Set(['editar-perfil', 'eliminar-perfil', 'unir', 'nuevo-objeto', 'editar-objeto', 'eliminar-objeto']);
   if (actual.p?.soloLectura && soloLectura.has(el.dataset.accion)) return;
   acciones[el.dataset.accion]?.(el);
 });
@@ -1292,6 +1280,7 @@ function mostrarAcceso(mensaje = '') {
 function mostrarSitio() {
   authLista = true;
   errorCarga = '';
+  configurarFormularioMensajesPublicos();
   $('#cuenta-correo').textContent = usuarioActual.email || '';
   $('#cuenta-correo').hidden = false;
   $('#cerrar-sesion').hidden = false;
@@ -1305,6 +1294,7 @@ async function cargarCuenta(session) {
     sesionActual = null;
     usuarioActual = null;
     estado = null;
+    configurarFormularioMensajesPublicos();
     modoRecuperacion = false;
     modoRegistro = false;
     $('#form-acceso').hidden = false;

@@ -216,6 +216,24 @@
             </div>
           </section>
         </div>
+
+        <section class="mensajes-hijo" id="mensajes-publicos" aria-labelledby="mensajes-publicos-titulo">
+          <header class="mensajes-hijo-encabezado">
+            <h2 id="mensajes-publicos-titulo">Deja un mensaje</h2>
+          </header>
+          <div class="mensajes-hijo-contenido">
+            <form class="mensaje-hijo-formulario" id="form-mensaje-publico">
+              <label class="campo" for="mensaje-publico-texto">
+                <span>Tu mensaje</span>
+                <textarea id="mensaje-publico-texto" name="mensaje" rows="6" maxlength="2000" required placeholder="Escribe un recuerdo o unas palabras para esta familia..."></textarea>
+              </label>
+              <button class="btn btn-principal" id="enviar-mensaje-publico" type="submit">Enviar</button>
+              <button class="btn btn-principal" id="iniciar-sesion-mensaje" type="button" hidden>Inicia sesión para escribir</button>
+              <p class="mensaje-hijo-estado" id="mensaje-publico-estado" role="status" aria-live="polite"></p>
+            </form>
+            <div class="mensajes-hijo-lista" id="mensajes-publicos-lista" aria-live="polite" aria-relevant="additions text" hidden></div>
+          </div>
+        </section>
       </div>
     </dialog>
 
@@ -259,25 +277,6 @@
         </div>
       </section>
 
-      <section class="mensajes-hijo" aria-labelledby="mensajes-hijo-titulo">
-        <header class="mensajes-hijo-encabezado">
-          <p class="antetitulo">Un espacio para escribir</p>
-          <h2 id="mensajes-hijo-titulo">Escribe un mensaje a tu hijo/a</h2>
-          <p>Escribe lo que quieras decirle. Cada mensaje enviado quedará guardado en este relicario.</p>
-        </header>
-        <div class="mensajes-hijo-contenido">
-          <div class="mensaje-hijo-panel mensaje-hijo-vacio" id="mensaje-hijo-vacio" aria-hidden="true" hidden></div>
-          <form class="mensaje-hijo-formulario" id="form-mensaje-hijo">
-            <label class="campo" for="mensaje-hijo-texto">
-              <span>Tu mensaje</span>
-              <textarea id="mensaje-hijo-texto" name="mensaje" rows="6" required placeholder="Escribe algo que hayas pensado, algo que hayas hecho durante el día, lo que sea que quieras contarle..."></textarea>
-            </label>
-            <button class="btn btn-principal" type="submit">Enviar</button>
-            <p class="mensaje-hijo-estado" id="mensaje-hijo-estado" role="status" aria-live="polite"></p>
-          </form>
-          <div class="mensajes-hijo-lista" id="mensajes-hijo-lista" aria-live="polite" aria-relevant="additions text" hidden></div>
-        </div>
-      </section>
     </section>
 
     <!-- ================= 4. DETALLE DEL OBJETO ================= -->
@@ -407,7 +406,7 @@
         <label class="campo"><span>Partida</span><input type="date" name="partida"></label>
       </div>
       <label class="campo campo-frase-perfil"><span>Una frase</span><input name="frase" placeholder="Algo que lo o la describa"></label>
-      <label class="campo"><span>Cuéntanos sobre su vida</span><textarea name="bio" rows="3" placeholder="Lo que quieras contar…"></textarea></label>
+      <label class="campo campo-bio-perfil"><span>Cuéntanos sobre su vida</span><textarea name="bio" rows="3" placeholder="Lo que quieras contar…"></textarea></label>
       <label class="campo"><span>¿Cómo fue el proceso de pérdida para ti?</span><textarea name="proceso_perdida" rows="3" placeholder="Lo que quieras compartir…"></textarea></label>
       <small class="ubicacion-ayuda">Este altar solo aparecerá en Explorar si eliges y guardas un punto para él.</small>
       <div class="campo"><span>Retrato</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*"><span class="previa"></span></label></div>
