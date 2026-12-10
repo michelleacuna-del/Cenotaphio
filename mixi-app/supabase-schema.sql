@@ -135,6 +135,89 @@ $$;
 
 revoke all on function public.is_public_altar(uuid, text) from public, anon, authenticated;
 
+-- Ficha de un altar ubicado en el cielo, para verla en Explorar con o sin cuenta.
+-- Solo entrega los campos listados aquí: el nombre de la madre, las conexiones y el
+-- resto del respaldo no salen de esta función.
+create or replace function public.get_public_altar(p_owner_id uuid, p_altar_id text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $$
+  select jsonb_build_object(
+    'id', profile ->> 'id',
+    'nombre', coalesce(profile ->> 'nombre', ''),
+    'relacion', coalesce(profile ->> 'relacion', ''),
+    'nacimiento', coalesce(profile ->> 'nacimiento', ''),
+    'partida', coalesce(profile ->> 'partida', ''),
+    'frase', coalesce(profile ->> 'frase', ''),
+    'bio', coalesce(profile ->> 'bio', ''),
+    'proceso_perdida', coalesce(profile ->> 'proceso_perdida', ''),
+    'hue', case when jsonb_typeof(profile -> 'hue') = 'number' then profile -> 'hue' else '30'::jsonb end,
+    'foto', coalesce(profile ->> 'foto', ''),
+    'objetos', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', objeto ->> 'id',
+        'nombre', coalesce(objeto ->> 'nombre', ''),
+        'tipo', coalesce(objeto ->> 'tipo', ''),
+        'fecha', coalesce(objeto ->> 'fecha', ''),
+        'descripcion', coalesce(objeto ->> 'descripcion', ''),
+        'historia', coalesce(objeto ->> 'historia', ''),
+        'foto', coalesce(objeto ->> 'foto', ''),
+        'video', case
+          when jsonb_typeof(objeto -> 'video' -> 'path') = 'string'
+            then jsonb_build_object('path', objeto -> 'video' ->> 'path', 'type', objeto -> 'video' ->> 'type')
+        end
+      ) order by objetos.orden)
+      from jsonb_array_elements(
+        case
+          when jsonb_typeof(profile -> 'objetos') = 'array'
+            then profile -> 'objetos'
+          else '[]'::jsonb
+        end
+      ) with ordinality as objetos(objeto, orden)
+      where jsonb_typeof(objeto) = 'object'
+        and jsonb_typeof(objeto -> 'id') = 'string'
+    ), '[]'::jsonb)
+  )
+  from public.user_backups as backup
+  cross join lateral jsonb_array_elements(
+    case
+      when jsonb_typeof(backup.payload -> 'perfiles') = 'array'
+        then backup.payload -> 'perfiles'
+      else '[]'::jsonb
+    end
+  ) as profiles(profile)
+  where backup.user_id = p_owner_id
+    and jsonb_typeof(profile) = 'object'
+    and profile ->> 'id' = p_altar_id
+    and public.is_public_altar(p_owner_id, p_altar_id)
+  limit 1;
+$$;
+
+revoke all on function public.get_public_altar(uuid, text) from public, anon, authenticated;
+grant execute on function public.get_public_altar(uuid, text) to anon, authenticated;
+
+-- Los videos se guardan en «cuenta/altar/recuerdo/archivo». Esta función dice si un archivo
+-- pertenece a un altar ubicado en el cielo, para que cualquier visitante pueda verlo.
+create or replace function public.is_public_altar_video(p_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $$
+  select case
+    when split_part(p_name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then public.is_public_altar(split_part(p_name, '/', 1)::uuid, split_part(p_name, '/', 2))
+    else false
+  end;
+$$;
+
+revoke all on function public.is_public_altar_video(text) from public, anon, authenticated;
+grant execute on function public.is_public_altar_video(text) to anon, authenticated;
+
 create or replace function public.get_public_altar_messages(p_owner_id uuid, p_altar_id text)
 returns table (
   id uuid,
@@ -241,6 +324,15 @@ create policy "Users can read their own memory videos"
   using (
     bucket_id = 'memory-videos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Anyone can read videos of public altars" on storage.objects;
+create policy "Anyone can read videos of public altars"
+  on storage.objects for select
+  to anon, authenticated
+  using (
+    bucket_id = 'memory-videos'
+    and public.is_public_altar_video(name)
   );
 
 drop policy if exists "Users can upload their own memory videos" on storage.objects;

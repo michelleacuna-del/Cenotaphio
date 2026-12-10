@@ -35,6 +35,7 @@ function semilla() {
       ? { x: +a.dataset.cieloX, y: +a.dataset.cieloY } : null,
     nombre: dato(a, 'nombre'), relacion: dato(a, 'relacion'), nacimiento: dato(a, 'nacimiento'),
     partida: dato(a, 'partida'), frase: dato(a, 'frase'), bio: dato(a, 'bio'), proceso_perdida: dato(a, 'proceso_perdida'),
+    nombre_madre: dato(a, 'nombre_madre'),
     objetos: $$('.recuerdo', a).map(r => ({
       id: r.dataset.codigo, tipo: r.dataset.tipo, x: +r.dataset.x || 50, y: +r.dataset.y || 50, foto: r.dataset.foto || '',
       nombre: dato(r, 'nombre'), fecha: dato(r, 'fecha'), lugar: dato(r, 'lugar'), descripcion: dato(r, 'descripcion'),
@@ -62,7 +63,7 @@ const perfilValido = p => p && typeof p.id === 'string' && typeof p.nombre === '
     m && typeof m.id === 'string' && typeof m.texto === 'string'
     && typeof m.fecha === 'string' && Number.isFinite(Date.parse(m.fecha))));
 let altaresPublicos = [], altaresPublicosListos = false, altaresPublicosPromesa, altarEnColocacion = null, altarSeleccionado = null;
-let altarMensajesActual = null, tokenCargaMensajes = 0;
+let altarMensajesActual = null, tokenCargaMensajes = 0, tokenAltarExplorado = 0;
 let errorAltaresPublicos = false, vistaActual = null, seccionMostrada = null;
 const claveAltar = (ownerId, altarId) => `${ownerId}:${altarId}`;
 
@@ -436,10 +437,99 @@ function altaresDelCielo() {
   ];
 }
 
+// Las uniones de la constelación se trazan una tras otra cuando el cielo está a la vista, como si
+// las estrellas se fueran uniendo. Cada unión se traza una sola vez por visita: si el cielo se vuelve
+// a pintar, las ya trazadas siguen completas, las que iban a medio camino continúan y solo las
+// nuevas (por ejemplo, al ubicar un altar) se suman al final.
+const DURACION_UNION = 1100;
+const unionesInicio = new Map(); // clave de la unión → instante en que empieza a trazarse
+let lineasUniones = [], ultimaUnion = -Infinity, cuadroUniones = 0, cieloALaVista = false;
+
+function programarUniones(ahora) {
+  const paso = Math.min(550, Math.max(140, 8000 / lineasUniones.length));
+  for (const { clave } of lineasUniones) {
+    if (unionesInicio.has(clave)) continue;
+    ultimaUnion = Math.max(ahora + 300, ultimaUnion + paso);
+    unionesInicio.set(clave, ultimaUnion);
+  }
+}
+
+function avanzarUniones(ahora) {
+  cancelAnimationFrame(cuadroUniones);
+  if (cieloALaVista) programarUniones(ahora);
+  let enCamino = false;
+  for (const union of lineasUniones) {
+    const inicio = unionesInicio.get(union.clave);
+    const avance = movimientoReducido.matches ? 1
+      : inicio === undefined ? 0 : Math.min(1, Math.max(0, (ahora - inicio) / DURACION_UNION));
+    if (inicio !== undefined && avance < 1) enCamino = true;
+    const t = 1 - (1 - avance) ** 3; // se frena al llegar a la otra estrella
+    union.linea.setAttribute('x2', union.x1 + (union.x2 - union.x1) * t);
+    union.linea.setAttribute('y2', union.y1 + (union.y2 - union.y1) * t);
+    union.linea.style.visibility = avance > 0 ? '' : 'hidden';
+  }
+  cuadroUniones = enCamino ? requestAnimationFrame(avanzarUniones) : 0;
+}
+
+function trazarConstelacion(svg, altares) {
+  const puntos = [...altares].sort((a, b) =>
+    Number(a.x) - Number(b.x) || Number(a.y) - Number(b.y)
+      || `${a.owner_id}:${a.id}`.localeCompare(`${b.owner_id}:${b.id}`));
+  const conectados = new Set([0]);
+  const espacioSvg = 'http://www.w3.org/2000/svg';
+  lineasUniones = [];
+
+  while (conectados.size < puntos.length) {
+    let masCercano = null;
+    let distanciaMinima = Infinity;
+    for (const i of conectados) {
+      for (let j = 0; j < puntos.length; j++) {
+        if (conectados.has(j)) continue;
+        const dx = Number(puntos[i].x) - Number(puntos[j].x);
+        const dy = Number(puntos[i].y) - Number(puntos[j].y);
+        const distancia = dx * dx + dy * dy;
+        if (distancia < distanciaMinima) {
+          distanciaMinima = distancia;
+          masCercano = [i, j];
+        }
+      }
+    }
+
+    if (!masCercano) break;
+    const [i, j] = masCercano;
+    const desde = puntos[i], hasta = puntos[j];
+    const linea = document.createElementNS(espacioSvg, 'line');
+    linea.classList.add('cielo-conexion');
+    linea.setAttribute('x1', desde.x);
+    linea.setAttribute('y1', desde.y);
+    svg.append(linea);
+    // La línea crece desde la estrella que ya estaba unida hacia la nueva.
+    lineasUniones.push({
+      linea,
+      x1: Number(desde.x), y1: Number(desde.y), x2: Number(hasta.x), y2: Number(hasta.y),
+      clave: [`${desde.x},${desde.y}`, `${hasta.x},${hasta.y}`].sort().join('|')
+    });
+    conectados.add(j);
+  }
+  avanzarUniones(performance.now());
+}
+
+new IntersectionObserver(([entrada]) => {
+  cieloALaVista = entrada.isIntersecting;
+  if (cieloALaVista) avanzarUniones(performance.now());
+}, { threshold: .25 }).observe($('#cielo'));
+
 function pintarCielo() {
   const cielo = $('#cielo'), estrellas = $('#cielo-estrellas'), selector = $('#altar-explorar');
   const altares = altaresDelCielo();
   estrellas.replaceChildren();
+  const conexiones = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  conexiones.classList.add('cielo-conexiones');
+  conexiones.setAttribute('viewBox', '0 0 100 100');
+  conexiones.setAttribute('preserveAspectRatio', 'none');
+  conexiones.setAttribute('aria-hidden', 'true');
+  trazarConstelacion(conexiones, altares);
+  estrellas.append(conexiones);
   for (const altar of altares) {
     const estrella = document.createElement('button');
     estrella.type = 'button';
@@ -501,13 +591,58 @@ function pintarCielo() {
 }
 
 function mostrarAltarExplorado(id, ownerId) {
-  const perfil = usuarioActual?.id === ownerId
+  const propio = usuarioActual?.id === ownerId
     ? perfilesVisibles().find(p => p.id === id && !p.soloLectura && !p.privado)
     : null;
   const publico = altaresPublicos.find(altar => altar.id === id && altar.owner_id === ownerId);
-  const nombre = perfil?.nombre || publico?.nombre;
+  const nombre = propio?.nombre || publico?.nombre;
   if (!nombre) return;
 
+  // Los altares propios se muestran con los datos de la cuenta; los demás se piden a Supabase,
+  // así cualquier visitante, con o sin cuenta, puede ver el altar.
+  const token = ++tokenAltarExplorado;
+  pintarFichaExplorada(propio, nombre, propio ? '' : 'Cargando el altar…', !!propio);
+  if (!propio) void cargarAltarPublico(id, ownerId, nombre, token);
+
+  altarMensajesActual = ownerId ? { ownerId, altarId: id } : null;
+  $('#mensajes-publicos-titulo').textContent = `Deja un mensaje para ${nombre}`;
+  $('#mensajes-publicos-lista').replaceChildren();
+  $('#mensajes-publicos-lista').hidden = true;
+  $('#mensajes-publicos-desliza').hidden = true;
+  $('#mensaje-publico-estado').textContent = '';
+  configurarFormularioMensajesPublicos();
+  if (altarMensajesActual) void cargarMensajesPublicos(altarMensajesActual);
+  else $('#mensaje-publico-estado').textContent = 'Los mensajes están disponibles para altares públicos.';
+
+  const dialogo = $('#d-explorar-altar');
+  dialogo.dataset.origen = vistaActual;
+  if (!dialogo.open) dialogo.showModal();
+}
+
+async function cargarAltarPublico(id, ownerId, nombre, token) {
+  try {
+    if (!clienteSupabase) throw new Error('Falta la configuración de Supabase.');
+    const { data, error } = await clienteSupabase.rpc('get_public_altar', { p_owner_id: ownerId, p_altar_id: id });
+    if (error) throw error;
+    if (token !== tokenAltarExplorado) return;
+    if (!data || typeof data !== 'object' || typeof data.nombre !== 'string') {
+      throw new Error('El altar ya no está disponible en el cielo.');
+    }
+    const perfil = {
+      ...data,
+      objetos: Array.isArray(data.objetos) ? data.objetos.filter(o => o && typeof o.id === 'string') : []
+    };
+    pintarFichaExplorada(perfil, perfil.nombre || nombre, '', false);
+  } catch (error) {
+    if (token !== tokenAltarExplorado) return;
+    console.error('No se pudo cargar la información pública del altar.', error);
+    pintarFichaExplorada(null, nombre, 'No se pudo cargar la información de este altar. Inténtalo de nuevo más tarde.', false);
+  }
+}
+
+// Rellena el desplegable de Explorar. Sin perfil solo muestra el nombre y el aviso.
+// Los recuerdos llevan a su página solo en los altares propios: los ajenos no tienen esa ruta.
+function pintarFichaExplorada(perfil, nombre, aviso, propio) {
   $('#explorar-perfil-nombre').textContent = nombre;
   $('#explorar-perfil-fechas').textContent = perfil
     ? rango(perfil, fecha) || 'Altar público'
@@ -515,7 +650,7 @@ function mostrarAltarExplorado(id, ownerId) {
   const retratoExplorado = $('#explorar-perfil-retrato');
   retratoExplorado.style.setProperty('--h', perfil?.hue ?? 30);
   if (perfil) {
-    retrato(retratoExplorado, perfil);
+    retrato(retratoExplorado, { ...perfil, nombre });
   } else {
     retratoExplorado.innerHTML = '<span class="inicial" aria-hidden="true"></span>';
     retratoExplorado.firstChild.textContent = nombre.charAt(0);
@@ -534,18 +669,8 @@ function mostrarAltarExplorado(id, ownerId) {
   }
 
   const compartido = $('#explorar-perfil-compartido');
-  compartido.textContent = 'Este altar comparte su nombre y una ubicación simbólica. No hay más información disponible aquí.';
-  compartido.hidden = !!perfil;
-
-  altarMensajesActual = ownerId ? { ownerId, altarId: id } : null;
-  $('#mensajes-publicos-titulo').textContent = `Deja un mensaje para ${nombre}`;
-  $('#mensajes-publicos-lista').replaceChildren();
-  $('#mensajes-publicos-lista').hidden = true;
-  $('#mensajes-publicos-desliza').hidden = true;
-  $('#mensaje-publico-estado').textContent = '';
-  configurarFormularioMensajesPublicos();
-  if (altarMensajesActual) void cargarMensajesPublicos(altarMensajesActual);
-  else $('#mensaje-publico-estado').textContent = 'Los mensajes están disponibles para altares públicos.';
+  compartido.textContent = aviso;
+  compartido.hidden = !aviso;
 
   const archivo = $('#explorar-perfil-archivo');
   const vitrina = $('#explorar-vitrina');
@@ -555,12 +680,13 @@ function mostrarAltarExplorado(id, ownerId) {
     const objetos = ordenados(perfil);
     vitrina.replaceChildren(...objetos.map(objeto => {
       const pieza = clon('t-pieza');
-      pieza.href = rutaObjeto(perfil, objeto);
+      if (propio) pieza.href = rutaObjeto(perfil, objeto);
+      else pieza.removeAttribute('href');
       visual($('.pieza-visual', pieza), objeto, true);
       llenar(pieza, {
         nombre: objeto.nombre,
         descripcion: objeto.descripcion,
-        fecha: objeto.fecha ? '' : texto('sin-fecha')
+        fecha: fecha(objeto.fecha) || texto('sin-fecha')
       });
       return pieza;
     }));
@@ -571,10 +697,6 @@ function mostrarAltarExplorado(id, ownerId) {
     vitrina.hidden = true;
     vacio.hidden = true;
   }
-
-  const dialogo = $('#d-explorar-altar');
-  dialogo.dataset.origen = vistaActual;
-  if (!dialogo.open) dialogo.showModal();
 }
 
 function puntoCieloValido(punto) {
@@ -647,6 +769,12 @@ $('#altar-explorar').addEventListener('change', () => {
   $('#cielo-mensaje').textContent = '';
 });
 $('#cielo-ubicar').addEventListener('click', iniciarUbicacion);
+// El título del panel lo retrae para dejar ver el cielo que tapa, y lo despliega al pulsarlo de nuevo.
+$('#cielo-panel-plegar').addEventListener('click', e => {
+  const abierto = e.currentTarget.getAttribute('aria-expanded') === 'true';
+  e.currentTarget.setAttribute('aria-expanded', String(!abierto));
+  $('#cielo-panel').classList.toggle('plegado', abierto);
+});
 $('#cielo-acceder').addEventListener('click', () => {
   // Así, al iniciar sesión, la página vuelve a bajar a este cielo para ubicar la estrella.
   if (location.hash !== '#/explorar') history.replaceState(null, '', '#/explorar');
@@ -698,18 +826,17 @@ function pintarCuentaCielo() {
   $('#cielo-inicio-cuenta').textContent = n ? cuenta(n, 'estrellas')
     : !altaresPublicosListos ? texto('cielo-inicio-cargando')
       : errorAltaresPublicos ? texto('cielo-inicio-error') : texto('cielo-inicio-vacio');
-  $('#cielo-inicio-ayuda').hidden = n === 0;
   // Quien ya tiene altares sube al cielo a ubicarlos; quien no, empieza por crear uno.
   const tieneAltares = Boolean(usuarioActual && estado) && perfilesVisibles().some(p => !p.soloLectura);
   $('#cielo-inicio-encender').href = tieneAltares ? '#/explorar' : '#/coleccion';
-  $('#cielo-inicio-nota').hidden = !!usuarioActual;
 }
 
 function pintarPerfil() {
   const { p } = actual, sec = $('[data-vista=perfil]'), hay = p.objetos.length;
   sec.style.setProperty('--h', p.hue);
   retrato($('.retrato', sec), p);
-  llenar(sec, { nombre: p.nombre, relacion: p.relacion || texto('relacion-vacia'), fechas: rango(p, fecha) || texto('fechas-vacias'), frase: p.frase, bio: p.bio, proceso_perdida: p.proceso_perdida });
+  const madre = (p.nombre_madre || '').trim();
+  llenar(sec, { nombre: p.nombre, relacion: p.relacion || texto('relacion-vacia'), madre: madre && texto('madre', { nombre: madre }), fechas: rango(p, fecha) || texto('fechas-vacias'), frase: p.frase, bio: p.bio, proceso_perdida: p.proceso_perdida });
   $('#perfil-referencia').hidden = !p.soloLectura;
   $('.perfil-cabecera .acciones', sec).hidden = !!p.soloLectura;
   $('.archivo-barra .herramientas', sec).hidden = !!p.soloLectura;
@@ -726,7 +853,7 @@ function pintarPerfil() {
     llenar(n, {
       nombre: o.nombre,
       descripcion: o.descripcion,
-      fecha: o.fecha ? '' : texto('sin-fecha')
+      fecha: fecha(o.fecha) || texto('sin-fecha')
     });
     return n;
   });
@@ -797,7 +924,7 @@ async function cargarMensajesPublicos(altar) {
       && typeof mensaje.texto === 'string' && typeof mensaje.fecha === 'string'
       && Number.isFinite(Date.parse(mensaje.fecha)) && typeof mensaje.can_delete === 'boolean');
     pintarMensajesPublicos(mensajes);
-    estadoMensaje.textContent = usuarioActual ? '' : 'Inicia sesión para dejar un mensaje.';
+    estadoMensaje.textContent = '';
   } catch (error) {
     if (token !== tokenCargaMensajes || altarMensajesActual !== altar) return;
     console.error('No se pudieron cargar los mensajes públicos del altar.', error);
@@ -887,6 +1014,7 @@ function abrir(d, valores, alCerrar) {
       delete datos.foto;
     } else if (archivo && ajustesFoto.has(inputFoto)) datos.foto = ajustesFoto.get(inputFoto);
     else if (archivo) datos.foto = await leerFoto(archivo);
+    else if (inputFoto?.dataset.foto) datos.foto = inputFoto.dataset.foto;
     else delete datos.foto;
     await alCerrar(datos, d.returnValue);
   };
@@ -1060,15 +1188,22 @@ function confirmar(clave, datos, accion) {
   abrir(d, {}, (_, valor) => valor === 'ok' && accion());
 }
 
+let borradorNuevoPerfil = null;
+
 function formPerfil(p) {
   const d = $('#d-perfil');
   $('.campo-frase-perfil', d).hidden = !p;
-  $('.campo-bio-perfil', d).hidden = !p;
   $('h2', d).textContent = texto(p ? 'perfil-editar' : 'perfil-nuevo');
-  abrir(d, p || {}, (datos, valor) => {
-    if (valor !== 'ok') return;
+  abrir(d, p || borradorNuevoPerfil || {}, (datos, valor) => {
+    if (valor !== 'ok') {
+      if (!p) borradorNuevoPerfil = datos;
+      return;
+    }
     const tonos = [350, 20, 42, 95, 150, 190, 215, 260, 300];
-    if (!p) estado.perfiles.push(p = { id: uid(), hue: tonos[Math.random() * tonos.length | 0], foto: '', objetos: [], conexiones: [], mensajes: [] });
+    if (!p) {
+      estado.perfiles.push(p = { id: uid(), hue: tonos[Math.random() * tonos.length | 0], foto: '', objetos: [], conexiones: [], mensajes: [] });
+      borradorNuevoPerfil = null;
+    }
     Object.assign(p, datos);
     guardar();
     ir('#/perfil/' + p.id);

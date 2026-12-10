@@ -112,42 +112,49 @@
             <span class="cielo-luna" aria-hidden="true"></span>
             <div class="cielo-estrellas" id="cielo-estrellas"></div>
           </div>
-          <div class="cielo-panel">
-            <h2>Ubica un altar en el cielo</h2>
+          <div class="cielo-panel" id="cielo-panel">
+            <!-- El título es también el botón que retrae el panel: queda solo esta pestaña y se ve
+                 el cielo que había detrás. Al pulsarlo de nuevo, el panel se despliega. -->
+            <h2 class="cielo-panel-titulo">
+              <button class="cielo-panel-plegar" id="cielo-panel-plegar" type="button" aria-expanded="true" aria-controls="cielo-panel-cuerpo">
+                Ubica un altar en el cielo
+                <svg class="cielo-panel-flecha" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 7 5-5 5 5"/></svg>
+              </button>
+            </h2>
             <div class="cielo-detalle oculto">
               <p id="cielo-seleccion" role="status" aria-live="polite">Cada estrella guarda un lugar de memoria.</p>
               <p id="cielo-mensaje" class="cielo-mensaje" role="status" aria-live="polite"></p>
             </div>
-            <!-- Sin sesión iniciada se muestra este aviso en lugar del menú para ubicar. -->
-            <div class="cielo-cuenta" id="cielo-cuenta" hidden>
-              <p>Para guardar una estrella en el cielo necesitas una cuenta.</p>
-              <button class="btn btn-principal" id="cielo-acceder" type="button">Iniciar sesión o crear cuenta</button>
+            <div class="cielo-panel-cuerpo" id="cielo-panel-cuerpo">
+              <div class="cielo-panel-contenido">
+                <!-- Sin sesión iniciada se muestra este aviso en lugar del menú para ubicar. -->
+                <div class="cielo-cuenta" id="cielo-cuenta" hidden>
+                  <p>Para guardar una estrella en el cielo necesitas una cuenta.</p>
+                  <button class="btn btn-principal" id="cielo-acceder" type="button">Iniciar sesión o crear cuenta</button>
+                </div>
+                <div class="cielo-acciones" id="cielo-acciones">
+                  <label class="campo cielo-selector" for="altar-explorar">
+                    <span class="oculto">Altar</span>
+                    <select id="altar-explorar" disabled>
+                      <option value="">Inicia sesión o crea una cuenta</option>
+                    </select>
+                  </label>
+                  <button class="btn btn-principal" id="cielo-ubicar" type="button" disabled>Elegir un punto</button>
+                </div>
+              </div>
             </div>
-            <div class="cielo-acciones" id="cielo-acciones">
-              <label class="campo cielo-selector" for="altar-explorar">
-                <span class="oculto">Altar</span>
-                <select id="altar-explorar" disabled>
-                  <option value="">Inicia sesión o crea una cuenta</option>
-                </select>
-              </label>
-              <button class="btn btn-principal" id="cielo-ubicar" type="button" disabled>Elegir un punto</button>
-            </div>
+            <!-- Fuera de lo que se retrae: si se pliega el panel para elegir un punto, la indicación sigue a la vista. -->
             <p class="cielo-ayuda" id="cielo-ayuda" hidden></p>
           </div>
         </section>
 
         <div class="cielo-inicio-pie">
           <p class="cielo-inicio-cuenta" id="cielo-inicio-cuenta"></p>
-          <p class="cielo-inicio-ayuda" id="cielo-inicio-ayuda" hidden>Elige una estrella para ver su nombre y dejar un mensaje.</p>
         </div>
 
         <div class="cielo-inicio-texto">
-          <p>Cenotaphio acompaña a madres que despidieron a un hijo o hija durante la gestación, en el parto o en sus primeros años de vida. Cuando compartes el altar de tu hijo/a, su nombre se enciende en este cielo y otras familias pueden acompañarte.</p>
           <p class="cielo-inicio-lema">Aquí nadie recuerda a solas.</p>
-          <div class="cielo-inicio-acciones">
-            <a class="btn cielo-inicio-encender" id="cielo-inicio-encender" href="#/coleccion">Encender una estrella</a>
-          </div>
-          <p class="cielo-inicio-nota" id="cielo-inicio-nota">Para guardar una estrella en el cielo necesitas una cuenta.</p>
+          <p>Cenotaphio acompaña a madres que despidieron a un hijo o hija durante la gestación, en el parto o en sus primeros años de vida. Cuando compartes el altar de tu hijo/a, su nombre se enciende en este cielo y otras familias pueden acompañarte.</p>
         </div>
 
         <div class="cielo-inicio-camino">
@@ -156,7 +163,7 @@
             <li>
               <span class="cielo-inicio-paso-luz" aria-hidden="true"></span>
               <span class="cielo-inicio-paso-num" aria-hidden="true">01</span>
-              <h4>Crea tu cuenta y su altar</h4>
+              <h4>Crea tu cuenta<br>y su altar</h4>
               <p>Con una cuenta guardas su nombre, su historia y los recuerdos que conservas de tu hijo/a.</p>
             </li>
             <li>
@@ -172,6 +179,9 @@
               <p>Recorre otras estrellas, deja un mensaje a otras familias y recibe los suyos.</p>
             </li>
           </ol>
+          <div class="cielo-inicio-acciones">
+            <a class="btn cielo-inicio-encender" id="cielo-inicio-encender" href="#/coleccion">Encender una estrella</a>
+          </div>
         </div>
       </section>
 
@@ -180,8 +190,8 @@
           <div class="cenotafio-texto-svg">
             <div class="cenotafio-texto-contenido">
               <h2>¿Qué es<br>un cenotafio?</h2>
-              <p>El cenotafio es un monumento simbólico creado en honor a una persona fallecida. A diferencia de los ataúdes, el cenotafio no resguarda un cuerpo físico, sino que simboliza un espacio de memorias, en donde participan familiares y comunidad para expresarse en torno a la persona fallecida.</p>
-              <p>La plataforma trae estas características al mundo digital: Un espacio íntimo donde una madre puede conectar con su hijo/a a través de la conservación de recuerdos y la expresión de su proceso de duelo.</p>
+              <p>El cenotafio es un <strong>monumento simbólico creado en honor a una persona fallecida</strong>. A diferencia de los ataúdes, el cenotafio no resguarda un cuerpo físico, sino que simboliza un espacio de memorias, en donde participan familiares y comunidad para expresarse en torno a la persona fallecida.</p>
+              <p>La plataforma trae estas características al mundo digital: <strong>Un espacio íntimo donde una madre puede conectar con su hijo/a a través de la conservación de recuerdos y la expresión de su proceso de duelo</strong>.</p>
             </div>
             <div class="cenotafio-imagenes" aria-label="Ejemplos de cenotafios">
               <img src="files/web_diseñoMesa de trabajo 12cenotafioss.png" alt="Cenotafio circular con un cielo estrellado" loading="lazy" decoding="async">
@@ -189,8 +199,8 @@
               <img src="files/web_diseñoMesa de trabajo 14cenotafioss.png" alt="Cenotafio con una gran cúpula" loading="lazy" decoding="async">
             </div>
           </div>
-          <h2 class="cenotafio-titulo-cafe">¿De qué se trata esto?</h2>
           <div class="cenotafio-panel-cafe">
+            <h2 class="cenotafio-titulo-cafe">¿De qué se trata esto?</h2>
             <img class="cenotafio-plato" src="files/web_diseñoMesa de trabajo 8llavero, plato.svg" alt="Plato conmemorativo para compartir experiencias">
             <p>Comparte tu experiencia de duelo con otras familias y explora otras historias.</p>
             <img class="cenotafio-carta" src="files/Imagenes/cartita.png" alt="Carta escrita para expresar recuerdos y sentimientos">
@@ -291,6 +301,7 @@
         <div>
           <p class="antetitulo" data-campo="relacion"></p>
           <h1 data-campo="nombre"></h1>
+          <p class="perfil-madre" data-campo="madre"></p>
           <p class="perfil-referencia" id="perfil-referencia" hidden>Ejemplo de referencia · solo lectura</p>
           <p class="fechas" data-campo="fechas"></p>
           <p class="frase" data-campo="frase"></p>
@@ -305,6 +316,7 @@
 
       <section class="archivo">
         <h2 class="archivo-titulo">Relicario</h2>
+        <p class="archivo-bajada">Aquí guardas sus recuerdos: fotografías, objetos y videos que quieras conservar.</p>
         <div class="archivo-barra">
           <div class="herramientas">
             <button class="btn btn-principal" type="button" data-accion="nuevo-objeto"><svg><use href="#u-mas"/></svg>Añadir recuerdo</button>
@@ -374,7 +386,7 @@
         <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
 
         <h2>Altares en el cielo compartido</h2>
-        <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, se muestra su nombre y esa posición en el cielo; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
+        <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, cualquier persona que visite el sitio, con o sin cuenta, puede ver el altar: su nombre, retrato, relación, fechas, textos y los recuerdos del relicario, incluidas sus fotografías y videos. El nombre de la madre no se muestra en el cielo compartido. La posición en el cielo es simbólica; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
 
         <h2>Almacenamiento y servicios externos</h2>
         <p>El navegador puede conservar preferencias de visualización y datos antiguos de altares. La importación de esos datos a una cuenta requiere tu confirmación. La aplicación usa Supabase para la cuenta y los respaldos, y Google Fonts para cargar algunas tipografías.</p>
@@ -432,15 +444,15 @@
       <h2 id="d-perfil-titulo"></h2>
       <label class="campo"><span>Nombre</span><input name="nombre" required placeholder="Su nombre"></label>
       <label class="campo"><span>Quién es para ti</span><input name="relacion" placeholder="Hija, hijo, hije…"></label>
+      <label class="campo"><span>Nombre de la madre</span><input name="nombre_madre" autocomplete="off" placeholder="Nombre y apellido"></label>
       <div class="fila">
         <label class="campo"><span>Nacimiento</span><input type="date" name="nacimiento"></label>
         <label class="campo"><span>Partida</span><input type="date" name="partida"></label>
       </div>
       <label class="campo campo-frase-perfil"><span>Una frase</span><input name="frase" placeholder="Algo que lo o la describa"></label>
-      <label class="campo campo-bio-perfil"><span>Cuéntanos sobre su vida</span><textarea name="bio" rows="3" placeholder="Lo que quieras contar…"></textarea></label>
       <label class="campo"><span>¿Cómo fue el proceso de pérdida para ti?</span><textarea name="proceso_perdida" rows="3" placeholder="Lo que quieras compartir…"></textarea></label>
-      <small class="ubicacion-ayuda">Este altar solo aparecerá en el cielo compartido de Inicio si eliges y guardas un punto para él.</small>
       <div class="campo"><span>Retrato</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*"><span class="previa"></span></label></div>
+      <small class="ubicacion-ayuda">Este altar solo aparecerá en el cielo compartido de Inicio si eliges y guardas un punto. Desde ese momento, cualquier visitante podrá ver su retrato, sus textos y su relicario.</small>
       <div class="formulario-acciones">
         <button class="btn btn-principal" value="ok">Guardar</button>
         <button class="btn btn-suave" type="button" data-cerrar>Cancelar</button>
@@ -511,6 +523,7 @@
 
     <!-- Página de un perfil -->
     <p data-texto="relacion-vacia">Hije</p>
+    <p data-texto="madre">Madre: {nombre}</p>
     <p data-texto="fechas-vacias">Fechas por completar</p>
     <p data-texto="rango">{desde} — {hasta}</p>
 
@@ -539,7 +552,9 @@
     <p data-texto="borrar-mensaje-boton">Eliminar mensaje</p>
     <!-- Cielo compartido de Inicio -->
     <p data-texto="estrellas-uno">Hoy brilla una estrella en este cielo.</p>
-    <p data-texto="estrellas-varios">Hoy brillan {n} estrellas en este cielo.</p>
+    <p data-texto="estrellas-varios">Hoy brillan {n} estrellas en este cielo. Elige una estrella para ver su nombre y dejar un mensaje.
+
+</p>
     <p data-texto="cielo-inicio-cargando">Buscando las estrellas…</p>
     <p data-texto="cielo-inicio-vacio">Este cielo espera su primera estrella.</p>
     <p data-texto="cielo-inicio-error">No pudimos cargar las estrellas. Revisa tu conexión y vuelve a cargar la página.</p>

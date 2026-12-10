@@ -82,7 +82,8 @@ body:has([data-vista="objeto"]:not([hidden])) {
   --accent-soft: #454038;
   color-scheme: dark;
 }
-body:has([data-vista="perfil"]:not([hidden])) {
+body:has([data-vista="perfil"]:not([hidden])),
+body:has([data-vista="objeto"]:not([hidden])) {
   --bg: #fff;
   --bg-2: #fff;
   --surface: #fff;
@@ -391,6 +392,7 @@ img { display: block; max-width: 100%; }
   line-height: 1.55;
   text-align: left;
 }
+.cenotafio-texto-svg strong { font-weight: 700; }
 .cenotafio-panel-cafe {
   position: absolute;
   top: 20.6%;
@@ -664,6 +666,24 @@ img { display: block; max-width: 100%; }
   width: 100%;
   height: 100%;
 }
+.cielo-conexiones {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(246, 234, 208, .9)) drop-shadow(0 0 7px rgba(243, 229, 196, .45));
+}
+/* Línea punteada: puntos redondos (trazos de largo 0 con punta redonda) cada 9 px. */
+.cielo-conexion {
+  stroke: #f6ead0;
+  stroke-width: 3;
+  stroke-dasharray: 0 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
 .cielo-estrella {
   position: absolute;
   z-index: 1;
@@ -690,8 +710,10 @@ img { display: block; max-width: 100%; }
   transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease, border-color .25s ease;
 }
 .cielo-estrella:hover::before {
+  border-color: #94d6ff;
+  background: #94d6ff;
   transform: scale(1.5);
-  box-shadow: 0 0 12px 5px rgba(243, 229, 196, .42), 0 0 34px rgba(243, 229, 196, .5);
+  box-shadow: 0 0 12px 5px rgba(148, 214, 255, .6), 0 0 34px rgba(148, 214, 255, .7);
 }
 .cielo-estrella[aria-pressed="true"]::before {
   border-color: #94d6ff;
@@ -742,13 +764,67 @@ img { display: block; max-width: 100%; }
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: .75rem;
+  gap: 0;
   border: 1px solid rgba(255, 255, 255, .9);
   border-radius: 2rem 2rem 0 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, .56), rgba(0, 0, 0, .28) 62%, transparent);
+  background: rgba(0, 0, 0, .55);
   color: #f5efe3;
   transform: translateX(-50%);
+  transition: width .45s ease, padding .45s ease;
 }
+/* El título retrae y despliega el panel. Plegado, el panel queda como una pestaña angosta. */
+.cielo-panel-plegar {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .25rem .5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.cielo-panel-flecha {
+  flex: none;
+  width: .75rem;
+  height: .5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transition: transform .45s ease;
+}
+.cielo-panel-cuerpo {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+  transition: grid-template-rows .45s ease, opacity .35s ease, visibility 0s;
+}
+/* El margen negativo deja espacio para el contorno de foco sin que el recorte lo corte. */
+.cielo-panel-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  min-height: 0;
+  margin: 0 -.5rem -.5rem;
+  padding: 1rem .5rem .5rem;
+  overflow: hidden;
+  transition: padding .45s ease, margin .45s ease;
+}
+.cielo-panel.plegado {
+  width: min(calc(100% - 2rem), 24rem);
+  padding: .85rem 1.25rem;
+}
+.cielo-panel.plegado .cielo-panel-cuerpo {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows .45s ease, opacity .25s ease, visibility 0s .45s;
+}
+.cielo-panel.plegado .cielo-panel-contenido { margin-bottom: 0; padding-block: 0; }
+.cielo-panel.plegado .cielo-panel-flecha { transform: rotate(180deg); }
 .cielo-panel select,
 .cielo-panel button,
 .cielo-panel input,
@@ -780,7 +856,7 @@ img { display: block; max-width: 100%; }
   background-size: .75rem .5rem;
 }
 .cielo-selector select:disabled { opacity: 1; }
-.cielo-panel h2 { margin: 0 0 .25rem; font: 400 1rem/1.3 'PPFraktionMono', monospace; letter-spacing: .03em; text-transform: uppercase; }
+.cielo-panel h2 { margin: 0; font: 400 1rem/1.3 'PPFraktionMono', monospace; letter-spacing: .03em; text-transform: uppercase; }
 .cielo-acciones .btn-principal {
   flex: 0 0 auto;
   width: min(100%, 236px);
@@ -797,16 +873,26 @@ img { display: block; max-width: 100%; }
 .cielo-acciones .btn-principal:disabled { cursor: default; }
 #cielo-seleccion { margin: 0; font-size: 1.05rem; }
 .cielo-mensaje { margin: .25rem 0 0; color: rgba(245, 239, 227, .76); font-size: .82rem; }
-.cielo-ayuda { width: auto; margin: 0; color: rgba(245, 239, 227, .64); font-size: .78rem; }
+.cielo-ayuda {
+  width: auto;
+  margin: .75rem 0 0;
+  color: #fff;
+  font-size: clamp(.9rem, 1.3vw, 1rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .8);
+}
 
 /* ---------- Inicio: el cielo compartido ---------- */
 /* Toda la sección Explorar vive aquí: el título y el subtítulo, el cielo con el panel
    para ubicar un altar (estilos en «Explorar» más arriba) y, debajo, la invitación a
    compartir. Es la primera sección de Inicio, por eso empieza más cerca de la barra. */
 .cielo-inicio {
+  --cielo-inicio-separacion: clamp(1.25rem, 3vw, 2rem);
   display: grid;
   justify-items: center;
-  gap: clamp(1.75rem, 4vw, 2.75rem);
+  gap: var(--cielo-inicio-separacion);
   padding-bottom: clamp(4rem, 9vw, 7rem);
   text-align: center;
 }
@@ -850,8 +936,7 @@ img { display: block; max-width: 100%; }
 .cielo-inicio-pie {
   display: grid;
   justify-items: center;
-  gap: .4rem;
-  margin-top: calc(-1 * clamp(.5rem, 2vw, 1.25rem));
+  gap: var(--cielo-inicio-separacion);
 }
 .cielo-inicio-cuenta {
   display: inline-flex;
@@ -872,16 +957,14 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 0 8px 3px rgba(243, 229, 196, .38);
 }
 .cielo-inicio-cuenta:empty { display: none; }
-.cielo-inicio-ayuda { margin: 0; color: var(--ink-faint); font-size: .88rem; }
-
 .cielo-inicio-texto {
   display: grid;
   justify-items: center;
-  gap: 1.25rem;
+  gap: var(--cielo-inicio-separacion);
   max-width: 48rem;
-  margin-top: clamp(.5rem, 2vw, 1.25rem);
+  margin-top: clamp(1rem, 3vw, 2.5rem);
 }
-.cielo-inicio-texto > p:first-child {
+.cielo-inicio-texto > p:not(.cielo-inicio-lema) {
   max-width: 48ch;
   margin: 0;
   color: var(--ink-soft);
@@ -897,20 +980,19 @@ img { display: block; max-width: 100%; }
   line-height: 1.1;
   text-wrap: balance;
 }
-.cielo-inicio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .85rem; margin-top: .75rem; }
+.cielo-inicio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .85rem; margin-top: clamp(.75rem, 2vw, 1.5rem); }
 .cielo-inicio-acciones .btn { min-width: 13.5rem; padding: .75rem 1.25rem; font-size: .82rem; }
-.cielo-inicio-nota { margin: -.35rem 0 0; color: var(--ink-soft); font-size: .9rem; }
 .cielo-inicio-encender { background: #98e7f8; color: #1d2730; }
 .cielo-inicio-encender:hover { background: #b0effb; color: #1d2730; }
 
 /* Los tres pasos, unidos por un hilo como las estrellas del cielo. */
 .cielo-inicio-camino {
-  --separacion: clamp(1.5rem, 4vw, 3.25rem);
+  --separacion: clamp(2.5rem, 6vw, 5rem);
   display: grid;
   justify-items: center;
-  gap: clamp(1.75rem, 3.5vw, 2.5rem);
-  width: min(100%, 64rem);
-  margin-top: clamp(2rem, 6vw, 4.5rem);
+  gap: var(--cielo-inicio-separacion);
+  width: min(100%, 72rem);
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
 }
 .cielo-inicio-pasos {
   display: grid;
@@ -926,8 +1008,11 @@ img { display: block; max-width: 100%; }
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: .55rem;
+  gap: .9rem;
 }
+.cielo-inicio-pasos li:nth-child(1) { --paso-luz: #f3e5c4; }
+.cielo-inicio-pasos li:nth-child(2) { --paso-luz: #c5e8d9; }
+.cielo-inicio-pasos li:nth-child(3) { --paso-luz: #98e7f8; }
 .cielo-inicio-pasos li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -940,10 +1025,11 @@ img { display: block; max-width: 100%; }
 .cielo-inicio-paso-luz {
   width: 9px;
   height: 9px;
-  margin-bottom: 1rem;
+  margin-bottom: .6rem;
   border-radius: 50%;
-  background: #f3e5c4;
-  box-shadow: 0 0 9px 3px rgba(243, 229, 196, .34), 0 0 24px rgba(243, 229, 196, .35);
+  background: var(--paso-luz);
+  box-shadow: 0 0 9px 3px color-mix(in srgb, var(--paso-luz) 34%, transparent),
+    0 0 24px color-mix(in srgb, var(--paso-luz) 35%, transparent);
 }
 .cielo-inicio-paso-num { color: var(--ink-faint); font: 400 .75rem/1 'PPFraktionMono', monospace; letter-spacing: .14em; }
 .cielo-inicio-pasos h4 {
@@ -956,19 +1042,18 @@ img { display: block; max-width: 100%; }
 .cielo-inicio-pasos p { max-width: 30ch; margin: 0; color: var(--ink-soft); font-size: .98rem; line-height: 1.55; }
 
 @media (max-width: 640px) {
-  .cielo-inicio { gap: 1.5rem; }
-  .cielo-inicio-pie { margin-top: -.5rem; }
+  .cielo-inicio { --cielo-inicio-separacion: 1.5rem; }
   .cielo-inicio-acciones { flex-direction: column; align-items: stretch; width: min(100%, 20rem); }
   .cielo-inicio-acciones .btn { min-width: 0; }
-  .cielo-inicio-camino { justify-items: stretch; }
-  .cielo-inicio-pasos { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; text-align: left; }
-  .cielo-inicio-pasos li { grid-template-columns: 9px minmax(0, 1fr); column-gap: 1.1rem; row-gap: .35rem; justify-items: start; }
+  .cielo-inicio-camino { --separacion: 2.5rem; justify-items: stretch; }
+  .cielo-inicio-pasos { grid-template-columns: minmax(0, 1fr); gap: var(--separacion); text-align: left; }
+  .cielo-inicio-pasos li { grid-template-columns: 9px minmax(0, 1fr); column-gap: 1.1rem; row-gap: .6rem; justify-items: start; }
   .cielo-inicio-paso-luz { grid-column: 1; grid-row: 1; margin: .1rem 0 0; }
   .cielo-inicio-paso-num, .cielo-inicio-pasos h4, .cielo-inicio-pasos p { grid-column: 2; }
   .cielo-inicio-paso-num { grid-row: 1; align-self: center; }
   .cielo-inicio-pasos li:not(:last-child)::after {
     top: calc(.1rem + 9px + 8px);
-    bottom: calc(-1.75rem - .1rem + 8px);
+    bottom: calc(-1 * var(--separacion) - .1rem + 8px);
     left: 3px;
     width: 3px;
     height: auto;
@@ -1118,10 +1203,25 @@ img { display: block; max-width: 100%; }
   mask: url("files/web_diseñoMesa de trabajo 6altar.svg") center / 100% 100% no-repeat;
 }
 .perfil-cabecera .inicial { font-size: 5rem; }
-.perfil-cabecera h1 { margin-bottom: .6rem; }
+.perfil-cabecera h1 { margin-bottom: .2rem; }
 .perfil-cabecera .frase { font-size: clamp(1.35rem, 2.4vw, 1.65rem); margin: 1.2rem 0 1rem; }
 .bio { max-width: 60ch; color: var(--ink-soft); }
+.perfil-madre { font-family: var(--serif); font-weight: 400; font-size: .88rem; letter-spacing: .1em; color: var(--ink-soft); }
 .perfil-cabecera .acciones { margin-top: 1.5rem; }
+
+/* Ritmo vertical de Mi altar (pantallas medianas y grandes): un paso corto une
+   etiqueta, nombre y fechas; un paso largo separa ese grupo del texto y de los botones.
+   El nombre resta .22em abajo porque su tipografía deja mucho aire bajo la línea base,
+   y las fechas restan .3rem por el interlineado que suman ellas y el primer párrafo. */
+@media (min-width: 641px) {
+  [data-vista="perfil"] .perfil-cabecera > div { --paso: 1.1rem; --paso-largo: 2.6rem; }
+  [data-vista="perfil"] .perfil-cabecera > div > * { margin: 0 0 var(--paso); }
+  [data-vista="perfil"] .perfil-cabecera h1 { line-height: 1; margin-bottom: calc(var(--paso) - .22em); }
+  [data-vista="perfil"] .perfil-cabecera .perfil-madre { margin-bottom: .25rem; }
+  [data-vista="perfil"] .perfil-cabecera .fechas { margin-bottom: calc(var(--paso-largo) - .3rem); }
+  [data-vista="perfil"] .perfil-cabecera .acciones { margin: var(--paso-largo) 0 0; }
+}
+
 
 #d-explorar-altar {
   --ink: #2b2b2b;
@@ -1129,6 +1229,11 @@ img { display: block; max-width: 100%; }
   --ink-faint: #777;
   --line: #bcbcbc;
   --surface: #f5f5f5;
+  /* Ritmo del desplegable: --paso separa los datos de un mismo grupo, --paso-largo separa
+     los grupos entre sí y del borde de su bloque, y --margen es el aire lateral de cada bloque. */
+  --paso: 1rem;
+  --paso-largo: 2.5rem;
+  --margen: clamp(1.25rem, 4vw, 2.5rem);
   width: min(92vw, 58rem);
   max-width: none;
   max-height: calc(100vh - 2rem);
@@ -1136,7 +1241,9 @@ img { display: block; max-width: 100%; }
   padding: 0;
   border: 0;
   overflow: auto;
-  background: #fff;
+  /* Transparente: entre bloque y bloque se ve el cielo difuminado, así el encabezado,
+     el altar y los mensajes se leen como bloques separados. */
+  background: transparent;
   color: #2b2b2b;
   color-scheme: light;
   overscroll-behavior: contain;
@@ -1146,7 +1253,7 @@ img { display: block; max-width: 100%; }
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
-.perfil-desplegable { display: grid; gap: .75rem; background: #fff; }
+.perfil-desplegable { display: grid; gap: .75rem; }
 .perfil-desplegable-encabezado {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) 2rem;
@@ -1191,7 +1298,7 @@ img { display: block; max-width: 100%; }
 }
 .perfil-desplegable-cerrar:hover { background: #ddd; }
 .perfil-desplegable-contenido {
-  padding: clamp(1.25rem, 4vw, 2.5rem);
+  padding: var(--paso-largo) var(--margen);
   border: 1px solid #bcbcbc;
   background: #fff;
 }
@@ -1199,9 +1306,11 @@ img { display: block; max-width: 100%; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0 0 2rem;
-  border-bottom: 1px solid #bcbcbc;
+  gap: var(--paso-largo);
+  padding: 0;
+  /* La línea que lo separa del relicario es el borde superior de .archivo: si el altar
+     no comparte relicario, no queda una línea suelta al final del bloque. */
+  border-bottom: 0;
   text-align: center;
 }
 #d-explorar-altar .perfil-cabecera .retrato {
@@ -1213,18 +1322,27 @@ img { display: block; max-width: 100%; }
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: var(--paso);
   width: 100%;
   min-width: 0;
 }
-#d-explorar-altar .perfil-cabecera .antetitulo { margin-bottom: .35rem; }
-#d-explorar-altar .perfil-cabecera .frase { margin: .35rem 0 .75rem; font-size: clamp(1rem, 2vw, 1.2rem); }
-#d-explorar-altar .perfil-cabecera .bio { width: min(100%, 42ch); margin: 0 0 .75rem; line-height: 1.5; }
+#d-explorar-altar .perfil-cabecera > div > * { margin: 0; }
+/* Sin ningún dato visible, la columna de textos no ocupa lugar ni suma espacio bajo el retrato. */
+#d-explorar-altar .perfil-cabecera > div:not(:has(> :not([hidden]))) { display: none; }
+/* La relación («Hijo», «Hija»…) va más cerca de lo que sigue, porque lo nombra. */
+#d-explorar-altar .perfil-cabecera .antetitulo { margin-bottom: calc(.5rem - var(--paso)); }
+#d-explorar-altar .perfil-cabecera .frase { font-size: clamp(1rem, 2vw, 1.2rem); }
+#d-explorar-altar .perfil-cabecera .bio { width: min(100%, 42ch); line-height: 1.5; }
 #d-explorar-altar .archivo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 1rem;
-  padding-top: 2rem;
+  /* Las piezas traen .5rem arriba para subir al pasar el cursor: sumadas dan --paso. */
+  row-gap: calc(var(--paso) - .5rem);
+  margin-top: var(--paso-largo);
+  padding-top: var(--paso-largo);
+  border-top: 1px solid #bcbcbc;
 }
 #d-explorar-altar .archivo-titulo {
   grid-column: 1;
@@ -1250,15 +1368,28 @@ img { display: block; max-width: 100%; }
 #d-explorar-altar .pieza {
   flex-basis: 100%;
   min-height: 0;
-  padding: 1.25rem .5rem;
+  padding: .5rem .5rem 0;
 }
 #d-explorar-altar .pieza-visual { width: min(100%, 16rem); aspect-ratio: 4 / 5; }
 #d-explorar-altar .pieza-contenido { max-width: 34ch; }
-#d-explorar-altar .vitrina-vacia { grid-row: 3; }
+#d-explorar-altar .vitrina-vacia { grid-row: 3; margin-top: .5rem; }
+/* Mensajes del desplegable: tercer bloque, con el mismo borde, márgenes y ritmo que los otros dos. */
+#d-explorar-altar .mensajes-hijo {
+  align-content: start;
+  gap: var(--paso-largo);
+  padding: var(--paso-largo) var(--margen);
+  border: 1px solid #bcbcbc;
+}
+#d-explorar-altar .mensajes-hijo-contenido { gap: var(--paso-largo); }
+#d-explorar-altar .mensaje-hijo-formulario { gap: var(--paso); }
+#d-explorar-altar .mensajes-hijo-desliza { margin-top: calc(var(--paso) - var(--paso-largo)); }
 
 .archivo { padding-top: 2.5rem; }
 .archivo-titulo { margin: 0 0 1.25rem; text-align: center; }
+.archivo-bajada { max-width: 60ch; margin: -.5rem auto 1.75rem; text-align: center; text-wrap: balance; font-size: .95rem; color: var(--ink-soft); }
 .archivo-barra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin-bottom: clamp(2rem, 4vw, 3rem); }
+.archivo-barra [data-accion="nuevo-objeto"] { background: #98e7f8; color: #1d2730; }
+.archivo-barra [data-accion="nuevo-objeto"]:hover { background: #b0effb; color: #1d2730; }
 .mensajes-hijo {
   display: grid;
   gap: clamp(2.5rem, 4vw, 2.875rem);
@@ -1309,10 +1440,11 @@ img { display: block; max-width: 100%; }
 .mensaje-hijo-formulario .campo textarea::placeholder { color: #777; opacity: 1; }
 .mensaje-hijo-formulario .btn {
   justify-self: center;
-  width: 9.3125rem;
+  width: auto;
+  min-width: 9.3125rem;
   height: 1.6875rem;
   min-height: 0;
-  padding: .2rem .5rem;
+  padding: .2rem 1rem;
   border: 0.5px solid #666666;
   background: #b7dff5;
   color: #1d2730;
@@ -1523,7 +1655,7 @@ img { display: block; max-width: 100%; }
   scrollbar-width: none;
 }
 .vitrina[data-cantidad="1"] { justify-content: center; }
-.vitrina[data-cantidad="2"] { justify-content: space-between; }
+.vitrina[data-cantidad="2"] { justify-content: center; }
 .vitrina::-webkit-scrollbar { display: none; }
 .pieza {
   position: relative;
@@ -1595,9 +1727,9 @@ img { display: block; max-width: 100%; }
 }
 .pedestal .icono { position: relative; width: 50%; height: 50%; stroke-width: 1; animation: flotar 10s ease-in-out infinite; }
 .pedestal { --tapa: color-mix(in srgb, var(--surface) 80%, var(--bg-2)); }
-.pedestal.con-foto { border-radius: 26px; aspect-ratio: 4 / 5; }
+.pedestal.con-foto { border-radius: 0; aspect-ratio: 4 / 5; }
 .pedestal.con-foto::before { display: none; }
-.pedestal img { width: 100%; height: 100%; object-fit: cover; }
+.pedestal img { width: 100%; height: 100%; object-fit: contain; }
 .pedestal.con-video { width: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 0; background: #111; }
 .pedestal.con-video::before { display: none; }
 .pedestal video { width: 100%; height: 100%; object-fit: contain; }
@@ -1650,7 +1782,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   box-shadow: 0 30px 80px -24px rgba(0, 0, 0, .4);
   animation: aparecer .7s var(--lento) both;
 }
-#acceso .modal-caja {
+#acceso .modal-caja,
+#d-perfil .modal-caja,
+#d-confirmar .modal-caja {
   --surface: #c5ecff;
   --bg: #c5ecff;
   --ink: #2b2b2b;
@@ -1659,7 +1793,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   background: var(--surface);
   color: var(--ink);
 }
-#acceso .campo input {
+#acceso .campo input,
+#d-perfil .campo input,
+#d-perfil .campo textarea {
   background: #fff;
   color: #2b2b2b;
   color-scheme: light;
@@ -1874,6 +2010,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     max-width: none;
     text-align: justify;
   }
+  [data-vista="perfil"] .archivo .pieza-visual {
+    width: min(100%, clamp(9rem, 16vw, 16rem));
+  }
   #d-explorar-altar #explorar-perfil-bio,
   #d-explorar-altar #explorar-perfil-proceso {
     width: 100%;
@@ -1898,20 +2037,23 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     max-height: 100vh;
     max-height: 100dvh;
     margin: 0;
+    --paso: .85rem;
+    --paso-largo: 1.75rem;
+    --margen: .85rem;
   }
-  .perfil-desplegable { min-height: 100%; gap: .5rem; padding: .5rem; }
+  /* Si el altar es corto, el bloque de mensajes se estira hasta el final de la pantalla
+     en vez de agrandar el encabezado. */
+  .perfil-desplegable { min-height: 100%; grid-template-rows: auto auto 1fr; gap: .5rem; padding: .5rem; }
   .perfil-desplegable-encabezado { min-height: 4.75rem; padding: .75rem .5rem; }
   .perfil-desplegable-encabezado h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
   .perfil-desplegable-encabezado .fechas { font-size: .82rem; }
   .perfil-desplegable-cerrar { width: 1.8rem; height: 1.8rem; }
-  .perfil-desplegable-contenido { padding: 1rem .85rem; }
-  #d-explorar-altar .perfil-cabecera { gap: 1rem; padding-bottom: 1.5rem; }
   #d-explorar-altar .perfil-cabecera .retrato { width: min(72%, 18rem); }
-  #d-explorar-altar .archivo { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding-top: 1.25rem; }
+  #d-explorar-altar .archivo { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   #d-explorar-altar .archivo-titulo { grid-column: 1; grid-row: 1; font-size: clamp(1.3rem, 6vw, 1.8rem); }
   #d-explorar-altar .vitrina { grid-row: 2; }
   #d-explorar-altar .vitrina-vacia { grid-row: 3; }
-  #d-explorar-altar .pieza { gap: .75rem; padding: .75rem .25rem; }
+  #d-explorar-altar .pieza { gap: .75rem; padding: .5rem .25rem 0; }
   #perfiles {
     justify-content: center;
     justify-items: center;
@@ -1942,14 +2084,16 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   }
   .perfil-cabecera > div { min-width: 0; }
   .perfil-cabecera .retrato { width: 100%; }
-  .perfil-cabecera h1 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 8vw, 2.5rem); }
+  .perfil-cabecera h1 { margin: 0 0 .15rem; font-size: clamp(1.8rem, 8vw, 2.5rem); }
   .perfil-cabecera .antetitulo { margin-bottom: .3rem; font-size: .68rem; letter-spacing: .08em; }
+  .perfil-cabecera .perfil-madre { margin: 0 0 .15rem; font-size: .82rem; letter-spacing: 0; }
   .perfil-cabecera .fechas { margin: 0 0 .65rem; font-size: .82rem; letter-spacing: 0; }
   .perfil-cabecera .frase { margin: .55rem 0; font-size: .95rem; line-height: 1.35; }
   .perfil-cabecera .bio { margin: 0 0 .65rem; font-size: .82rem; line-height: 1.45; }
   .perfil-cabecera .acciones { justify-content: flex-start; gap: .35rem; margin-top: .75rem; }
   .archivo { padding-top: 1.75rem; }
   .archivo-titulo { margin-bottom: .85rem; font-size: 2rem; }
+  .archivo-bajada { margin: -.35rem auto 1.25rem; font-size: .82rem; line-height: 1.45; }
   .archivo-barra { align-items: center; margin-bottom: 2rem; }
   .mensajes-hijo {
     gap: 2.5rem;
@@ -2010,10 +2154,11 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .mensajes-hijo-lista .mensaje-hijo-contenido { font-size: clamp(.85rem, 3.8vw, 1rem); line-height: 1.35; }
   .mensaje-hijo-formulario .btn {
     justify-self: center;
-    width: 9.3125rem;
+    width: auto;
+    min-width: 9.3125rem;
     height: 1.6875rem;
     min-height: 0;
-    padding: .2rem .5rem;
+    padding: .2rem 1rem;
     border: 0.5px solid #666666;
     background: #b7dff5;
     color: #1d2730;
@@ -2073,6 +2218,22 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   background: #fefff3;
   box-shadow: 0 14px 36px rgba(0, 0, 0, .16);
   color: #2b2b2b;
+  /* Perforaciones en las esquinas, como los recuadros de «Mesa de trabajo 3recuadros»:
+     cuatro agujeros que dejan ver el fondo. Cada esquina es una cuarta parte de la máscara. */
+  --perforacion: clamp(.75rem, 1.2vw, 1.05rem);
+  --perforacion-margen: calc(var(--perforacion) * 1.66);
+  --perforacion-r: calc(var(--perforacion) / 2);
+  --perforacion-borde: #0000 var(--perforacion-r), #000 calc(var(--perforacion-r) + .5px);
+  -webkit-mask:
+    radial-gradient(circle at var(--perforacion-margen) var(--perforacion-margen), var(--perforacion-borde)) left top / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--perforacion-margen)) var(--perforacion-margen), var(--perforacion-borde)) right top / 51% 51% no-repeat,
+    radial-gradient(circle at var(--perforacion-margen) calc(100% - var(--perforacion-margen)), var(--perforacion-borde)) left bottom / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--perforacion-margen)) calc(100% - var(--perforacion-margen)), var(--perforacion-borde)) right bottom / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle at var(--perforacion-margen) var(--perforacion-margen), var(--perforacion-borde)) left top / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--perforacion-margen)) var(--perforacion-margen), var(--perforacion-borde)) right top / 51% 51% no-repeat,
+    radial-gradient(circle at var(--perforacion-margen) calc(100% - var(--perforacion-margen)), var(--perforacion-borde)) left bottom / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--perforacion-margen)) calc(100% - var(--perforacion-margen)), var(--perforacion-borde)) right bottom / 51% 51% no-repeat;
 }
 .cenotafio-texto-svg h2 {
   position: static;
@@ -2099,7 +2260,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   left: auto;
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: auto repeat(3, auto);
   align-content: start;
   justify-content: stretch;
   gap: 1.5rem 1rem;
@@ -2127,7 +2288,10 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
 .cenotafio-titulo-cafe {
   position: relative;
   z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 1;
   justify-self: center;
+  margin: 0;
   text-align: center;
   font-size: clamp(1.8rem, 3vw, 2.6rem);
 }
@@ -2139,9 +2303,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   line-height: 1.5;
   text-align: left;
 }
-.cenotafio-panel-cafe p:nth-of-type(1) { grid-column: 2; grid-row: 1; }
-.cenotafio-panel-cafe p:nth-of-type(2) { grid-column: 2; grid-row: 2; }
-.cenotafio-panel-cafe p:nth-of-type(3) { grid-column: 2; grid-row: 3; }
+.cenotafio-panel-cafe p:nth-of-type(1) { grid-column: 2; grid-row: 2; }
+.cenotafio-panel-cafe p:nth-of-type(2) { grid-column: 2; grid-row: 3; }
+.cenotafio-panel-cafe p:nth-of-type(3) { grid-column: 2; grid-row: 4; }
 .cenotafio-llavero,
 .cenotafio-plato,
 .cenotafio-carta {
@@ -2150,14 +2314,14 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   height: 3.5rem;
   transform: none;
 }
-.cenotafio-plato { grid-column: 1; grid-row: 1; }
-.cenotafio-carta { grid-column: 1; grid-row: 2; }
-.cenotafio-llavero { grid-column: 1; grid-row: 3; }
+.cenotafio-plato { grid-column: 1; grid-row: 2; }
+.cenotafio-carta { grid-column: 1; grid-row: 3; }
+.cenotafio-llavero { grid-column: 1; grid-row: 4; }
 
 .cenotafio-imagenes { display: none; }
 
 @media (min-width: 861px) {
-  .cenotafio-titulo-cafe { margin-bottom: -1.5rem; }
+  .cenotafio-titulo-cafe { margin-bottom: clamp(.75rem, 1.5vw, 1.25rem); }
   .proyecto-sticker { display: block; }
   .proyecto-sticker-15 {
     top: 8%;
@@ -2171,7 +2335,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   }
   .cenotafio-panel-cafe {
     grid-template-columns: clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
-    grid-template-rows: repeat(3, auto);
+    grid-template-rows: auto repeat(3, auto);
     align-content: center;
     gap: clamp(.5rem, .9vw, .75rem) clamp(2rem, 4vw, 3rem);
     aspect-ratio: 1.65;
@@ -2254,9 +2418,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     margin-inline: 0;
   }
   .cenotafio-titulo-cafe {
-    margin-bottom: -2rem;
     font-size: clamp(1.4rem, 5.4vw, 1.6rem);
-    transform: translateY(1rem);
   }
   .cenotafio-texto-svg {
     display: grid;
