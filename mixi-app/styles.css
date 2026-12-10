@@ -2306,17 +2306,22 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
 .cenotafio-panel-cafe p:nth-of-type(1) { grid-column: 2; grid-row: 2; }
 .cenotafio-panel-cafe p:nth-of-type(2) { grid-column: 2; grid-row: 3; }
 .cenotafio-panel-cafe p:nth-of-type(3) { grid-column: 2; grid-row: 4; }
+/* Los tres dibujos van en cajas iguales de 4:3 y se ajustan sin deformarse ni recortarse:
+   así se ven del mismo tamaño aunque sus archivos tengan proporciones distintas. */
 .cenotafio-llavero,
 .cenotafio-plato,
 .cenotafio-carta {
   align-self: center;
+  justify-self: center;
   width: 3.5rem;
-  height: 3.5rem;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
   transform: none;
 }
-.cenotafio-plato { grid-column: 1; grid-row: 2; }
-.cenotafio-carta { grid-column: 1; grid-row: 3; }
-.cenotafio-llavero { grid-column: 1; grid-row: 4; }
+.cenotafio-llavero { grid-column: 1; grid-row: 2; }
+.cenotafio-plato { grid-column: 1; grid-row: 3; }
+.cenotafio-carta { grid-column: 1; grid-row: 4; }
 
 .cenotafio-imagenes { display: none; }
 
@@ -2337,7 +2342,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     grid-template-columns: clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
     grid-template-rows: auto repeat(3, auto);
     align-content: center;
-    gap: clamp(.5rem, .9vw, .75rem) clamp(2rem, 4vw, 3rem);
+    gap: clamp(1rem, 2vw, 1.75rem) clamp(2rem, 4vw, 3rem);
     aspect-ratio: 1.65;
     width: auto;
     margin-inline: 0;
@@ -2357,9 +2362,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .cenotafio-plato,
   .cenotafio-carta {
     width: clamp(5.5rem, 10vw, 9rem);
-    height: clamp(5.5rem, 10vw, 9rem);
   }
-  .cenotafio-carta { object-fit: cover; }
   .cenotafio-texto-svg {
     display: grid;
     grid-template-columns: minmax(0, 45ch) clamp(10rem, 18vw, 10.45rem);
