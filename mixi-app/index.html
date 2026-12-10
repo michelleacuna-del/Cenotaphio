@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cenotaphio</title>
-  <meta name="description" content="Prototipo de Cenotaphio: un archivo de pertenencias y memorias para madres que acompañan el recuerdo de sus hijos/as.">
+  <meta name="description" content="Cenotaphio: un espacio de conmemoración y un cielo compartido para madres que despidieron a un hijo o hija durante la gestación, el parto o sus primeros años de vida.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -59,7 +59,6 @@
     <nav class="nav" id="nav-principal" aria-label="Principal">
       <a href="#/" data-nav="inicio">INICIO</a>
       <a href="#/coleccion" data-nav="coleccion">MI ALTAR</a>
-      <a href="#/explorar" data-nav="explorar">EXPLORAR</a>
       <span class="cuenta-correo" id="cuenta-correo" hidden></span>
       <button class="btn-texto" id="cerrar-sesion" type="button" hidden>Cerrar sesión</button>
     </nav>
@@ -69,7 +68,7 @@
     <section class="modal-caja acceso-caja">
       <p class="antetitulo">Cenotaphio</p>
       <h1 class="gruta-titulo" id="acceso-titulo">Iniciar sesión</h1>
-      <p>Ingresa o crea una cuenta para crear tus altares y guardar recuerdos.</p>
+      <p>Ingresa o crea una cuenta para crear tus altares, guardar recuerdos y encender una estrella en el cielo.</p>
       <form id="form-acceso" class="formulario">
         <label class="campo"><span>Correo electrónico</span><input type="email" name="email" autocomplete="email" required></label>
         <label class="campo" id="campo-clave"><span>Contraseña</span><input type="password" name="password" autocomplete="current-password" minlength="8" required></label>
@@ -94,10 +93,86 @@
 
     <!-- ================= 1. INICIO ================= -->
     <section data-vista="inicio">
-      <section class="portada">
-        <h1 class="gruta-titulo portada-titulo">
-          <img src="files/web_diseñoMesa de trabajo 2logo_v2.png" alt="Cenotaphio">
-        </h1>
+      <!-- ─────────── EXPLORAR: EL CIELO COMPARTIDO ───────────
+           Es lo primero que se ve en Inicio y aquí vive toda la sección Explorar: los enlaces
+           a #/explorar (por ejemplo «Encender una estrella», si ya tienes altares) bajan directo
+           a este cielo. El subtítulo
+           (cielo-inicio-bajada) explica para qué sirve. Las estrellas son los altares que cada
+           familia decidió ubicar en el cielo: aparecen solas, no hay que escribirlas. El
+           contador de estrellas y sus avisos están en "TEXTOS QUE APARECEN". -->
+      <section class="seccion cielo-inicio" id="cielo-compartido" aria-labelledby="cielo-inicio-titulo">
+        <header class="cielo-inicio-encabezado">
+          <p class="cielo-inicio-antetitulo">Explorar · un cielo compartido</p>
+          <h1 id="cielo-inicio-titulo">Cada estrella guarda una historia</h1>
+          <p class="cielo-inicio-bajada">Cenotaphio es un lugar de encuentro entre familias en duelo. Cada estrella es el altar de un hijo o hija que su madre quiso compartir: detente en su luz y deja unas palabras para acompañar.</p>
+        </header>
+
+        <section class="cielo-explorar" id="explorar" aria-label="Altares en el cielo compartido">
+          <div class="cielo" id="cielo" role="group" aria-label="Cielo estrellado. Selecciona un altar en el menú, pulsa Elegir un punto y haz clic en el cielo para ubicarlo.">
+            <span class="cielo-luna" aria-hidden="true"></span>
+            <div class="cielo-estrellas" id="cielo-estrellas"></div>
+          </div>
+          <div class="cielo-panel">
+            <h2>Ubica un altar en el cielo</h2>
+            <div class="cielo-detalle oculto">
+              <p id="cielo-seleccion" role="status" aria-live="polite">Cada estrella guarda un lugar de memoria.</p>
+              <p id="cielo-mensaje" class="cielo-mensaje" role="status" aria-live="polite"></p>
+            </div>
+            <!-- Sin sesión iniciada se muestra este aviso en lugar del menú para ubicar. -->
+            <div class="cielo-cuenta" id="cielo-cuenta" hidden>
+              <p>Para guardar una estrella en el cielo necesitas una cuenta.</p>
+              <button class="btn btn-principal" id="cielo-acceder" type="button">Iniciar sesión o crear cuenta</button>
+            </div>
+            <div class="cielo-acciones" id="cielo-acciones">
+              <label class="campo cielo-selector" for="altar-explorar">
+                <span class="oculto">Altar</span>
+                <select id="altar-explorar" disabled>
+                  <option value="">Inicia sesión o crea una cuenta</option>
+                </select>
+              </label>
+              <button class="btn btn-principal" id="cielo-ubicar" type="button" disabled>Elegir un punto</button>
+            </div>
+            <p class="cielo-ayuda" id="cielo-ayuda" hidden></p>
+          </div>
+        </section>
+
+        <div class="cielo-inicio-pie">
+          <p class="cielo-inicio-cuenta" id="cielo-inicio-cuenta"></p>
+          <p class="cielo-inicio-ayuda" id="cielo-inicio-ayuda" hidden>Elige una estrella para ver su nombre y dejar un mensaje.</p>
+        </div>
+
+        <div class="cielo-inicio-texto">
+          <p>Cenotaphio acompaña a madres que despidieron a un hijo o hija durante la gestación, en el parto o en sus primeros años de vida. Cuando compartes el altar de tu hijo/a, su nombre se enciende en este cielo y otras familias pueden acompañarte.</p>
+          <p class="cielo-inicio-lema">Aquí nadie recuerda a solas.</p>
+          <div class="cielo-inicio-acciones">
+            <a class="btn cielo-inicio-encender" id="cielo-inicio-encender" href="#/coleccion">Encender una estrella</a>
+          </div>
+          <p class="cielo-inicio-nota" id="cielo-inicio-nota">Para guardar una estrella en el cielo necesitas una cuenta.</p>
+        </div>
+
+        <div class="cielo-inicio-camino">
+          <h3 class="cielo-inicio-antetitulo" id="cielo-inicio-pasos-titulo">Cómo encender una estrella</h3>
+          <ol class="cielo-inicio-pasos" aria-labelledby="cielo-inicio-pasos-titulo">
+            <li>
+              <span class="cielo-inicio-paso-luz" aria-hidden="true"></span>
+              <span class="cielo-inicio-paso-num" aria-hidden="true">01</span>
+              <h4>Crea tu cuenta y su altar</h4>
+              <p>Con una cuenta guardas su nombre, su historia y los recuerdos que conservas de tu hijo/a.</p>
+            </li>
+            <li>
+              <span class="cielo-inicio-paso-luz" aria-hidden="true"></span>
+              <span class="cielo-inicio-paso-num" aria-hidden="true">02</span>
+              <h4>Enciende su estrella</h4>
+              <p>Elige un lugar en el cielo. Solo se mostrará su nombre, en un punto simbólico.</p>
+            </li>
+            <li>
+              <span class="cielo-inicio-paso-luz" aria-hidden="true"></span>
+              <span class="cielo-inicio-paso-num" aria-hidden="true">03</span>
+              <h4>Acompaña y déjate acompañar</h4>
+              <p>Recorre otras estrellas, deja un mensaje a otras familias y recibe los suyos.</p>
+            </li>
+          </ol>
+        </div>
       </section>
 
       <section class="seccion cenotafio-diseno">
@@ -154,33 +229,6 @@
       </div>
     </section>
 
-    <!-- ================= 3. EXPLORAR ================= -->
-    <section data-vista="explorar" hidden>
-      <section class="cielo-explorar" aria-label="Altares en el cielo compartido">
-        <div class="cielo" id="cielo" role="group" aria-label="Cielo estrellado. Selecciona un altar en el menú, pulsa Elegir un punto y haz clic en el cielo para ubicarlo.">
-          <span class="cielo-luna" aria-hidden="true"></span>
-          <div class="cielo-estrellas" id="cielo-estrellas"></div>
-        </div>
-        <div class="cielo-panel">
-          <h2>Ubica un altar en el cielo</h2>
-          <div class="cielo-detalle oculto">
-            <p id="cielo-seleccion" role="status" aria-live="polite">Cada estrella guarda un lugar de memoria.</p>
-            <p id="cielo-mensaje" class="cielo-mensaje" role="status" aria-live="polite"></p>
-          </div>
-          <div class="cielo-acciones">
-            <label class="campo cielo-selector" for="altar-explorar">
-              <span class="oculto">Altar</span>
-              <select id="altar-explorar" disabled>
-                <option value="">Inicia sesión o crea una cuenta</option>
-              </select>
-            </label>
-            <button class="btn btn-principal" id="cielo-ubicar" type="button" disabled>Elegir un punto</button>
-          </div>
-          <p class="cielo-ayuda" id="cielo-ayuda" hidden></p>
-        </div>
-      </section>
-    </section>
-
     <!-- ================= 4. VENTANA DEL ALTAR EN EXPLORAR ================= -->
     <dialog id="d-explorar-altar" aria-labelledby="explorar-perfil-nombre">
       <div class="perfil-desplegable">
@@ -226,6 +274,7 @@
               <p class="mensaje-hijo-estado" id="mensaje-publico-estado" role="status" aria-live="polite"></p>
             </form>
             <div class="mensajes-hijo-lista" id="mensajes-publicos-lista" aria-live="polite" aria-relevant="additions text" hidden></div>
+            <p class="mensajes-hijo-desliza" id="mensajes-publicos-desliza" hidden>Desliza para leer más mensajes</p>
           </div>
         </section>
       </div>
@@ -324,8 +373,8 @@
         <h2>Cuenta y respaldos</h2>
         <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
 
-        <h2>Altares en Explorar</h2>
-        <p>Un altar solo aparece en «Explorar» cuando eliges y guardas un punto simbólico para él. Al guardar el punto, se muestra su nombre y esa posición en el cielo; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
+        <h2>Altares en el cielo compartido</h2>
+        <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, se muestra su nombre y esa posición en el cielo; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
 
         <h2>Almacenamiento y servicios externos</h2>
         <p>El navegador puede conservar preferencias de visualización y datos antiguos de altares. La importación de esos datos a una cuenta requiere tu confirmación. La aplicación usa Supabase para la cuenta y los respaldos, y Google Fonts para cargar algunas tipografías.</p>
@@ -390,7 +439,7 @@
       <label class="campo campo-frase-perfil"><span>Una frase</span><input name="frase" placeholder="Algo que lo o la describa"></label>
       <label class="campo campo-bio-perfil"><span>Cuéntanos sobre su vida</span><textarea name="bio" rows="3" placeholder="Lo que quieras contar…"></textarea></label>
       <label class="campo"><span>¿Cómo fue el proceso de pérdida para ti?</span><textarea name="proceso_perdida" rows="3" placeholder="Lo que quieras compartir…"></textarea></label>
-      <small class="ubicacion-ayuda">Este altar solo aparecerá en Explorar si eliges y guardas un punto para él.</small>
+      <small class="ubicacion-ayuda">Este altar solo aparecerá en el cielo compartido de Inicio si eliges y guardas un punto para él.</small>
       <div class="campo"><span>Retrato</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*"><span class="previa"></span></label></div>
       <div class="formulario-acciones">
         <button class="btn btn-principal" value="ok">Guardar</button>
@@ -488,6 +537,13 @@
     <p data-texto="borrar-mensaje-titulo">¿Eliminar este mensaje?</p>
     <p data-texto="borrar-mensaje-texto">El mensaje se quitará de este relicario. Esta acción no se puede deshacer.</p>
     <p data-texto="borrar-mensaje-boton">Eliminar mensaje</p>
+    <!-- Cielo compartido de Inicio -->
+    <p data-texto="estrellas-uno">Hoy brilla una estrella en este cielo.</p>
+    <p data-texto="estrellas-varios">Hoy brillan {n} estrellas en este cielo.</p>
+    <p data-texto="cielo-inicio-cargando">Buscando las estrellas…</p>
+    <p data-texto="cielo-inicio-vacio">Este cielo espera su primera estrella.</p>
+    <p data-texto="cielo-inicio-error">No pudimos cargar las estrellas. Revisa tu conexión y vuelve a cargar la página.</p>
+
     <!-- Avisos que aparecen abajo por unos segundos -->
     <p data-texto="aviso-guardado">Guardado con cuidado.</p>
     <p data-texto="aviso-foto">La fotografía quedó guardada.</p>

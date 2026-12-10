@@ -52,7 +52,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: var(--alto-barra, 88px); }
 
 body {
   margin: 0;
@@ -135,7 +135,12 @@ img { display: block; max-width: 100%; }
 }
 
 /* ---------- Barra ---------- */
+/* La barra queda fija arriba al bajar por cualquier página. app.js guarda su alto
+   en --alto-barra y le pone la clase .desplazada cuando la página ya no está arriba. */
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -150,7 +155,9 @@ img { display: block; max-width: 100%; }
   --ink-soft: #555;
   --line: #d0d0d0;
   --accent: #a3804a;
+  transition: box-shadow .4s ease;
 }
+.barra.desplazada { box-shadow: 0 12px 28px -20px rgba(0, 0, 0, .6); }
 .marca {
   display: flex;
   align-items: center;
@@ -319,28 +326,6 @@ img { display: block; max-width: 100%; }
 .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 2rem; }
 
 /* ---------- Home ---------- */
-.portada {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: center;
-  min-height: 0;
-  width: calc(100vw - 32px);
-  margin-inline: calc((100% - (100vw - 32px)) / 2);
-  padding: 0;
-  overflow: hidden;
-}
-.portada-titulo {
-  display: grid;
-  width: 100%;
-  place-items: center;
-  margin: 0;
-  overflow: hidden;
-}
-.portada-titulo img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .lema {
   max-width: 30ch;
   font-family: var(--texto-corrido);
@@ -646,24 +631,18 @@ img { display: block; max-width: 100%; }
 .encabezado p { font-size: 1.08rem; color: var(--ink-soft); }
 .encabezado h1 { margin-bottom: 1.25rem; }
 
-#vista:has(> [data-vista="explorar"]:not([hidden])) {
-  max-width: none;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-}
-[data-vista="explorar"] { display: flex; flex-direction: column; }
+/* ---------- Explorar: el cielo compartido (vive en Inicio) ---------- */
 .cielo-explorar {
   position: relative;
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  height: calc(100vh - 88px);
+  height: calc(100vh - var(--alto-barra, 88px));
   min-height: 0;
   padding: 0;
 }
 @supports (height: 100svh) {
-  .cielo-explorar { height: calc(100svh - 88px); }
+  .cielo-explorar { height: calc(100svh - var(--alto-barra, 88px)); }
 }
 .cielo {
   position: absolute;
@@ -810,10 +789,192 @@ img { display: block; max-width: 100%; }
   color: #1d2730;
 }
 .cielo-acciones .btn-principal:hover { background: #b0effb; }
+/* Aviso del panel cuando no hay sesión: guardar una estrella requiere una cuenta. */
+.cielo-cuenta { display: grid; justify-items: center; gap: .85rem; }
+.cielo-cuenta p { max-width: 34ch; margin: 0; font-size: 1rem; line-height: 1.45; text-align: center; }
+.cielo-cuenta .btn-principal { min-height: 0; padding: .55rem 1.25rem; background: #98e7f8; color: #1d2730; }
+.cielo-cuenta .btn-principal:hover { background: #b0effb; }
 .cielo-acciones .btn-principal:disabled { cursor: default; }
 #cielo-seleccion { margin: 0; font-size: 1.05rem; }
 .cielo-mensaje { margin: .25rem 0 0; color: rgba(245, 239, 227, .76); font-size: .82rem; }
 .cielo-ayuda { width: auto; margin: 0; color: rgba(245, 239, 227, .64); font-size: .78rem; }
+
+/* ---------- Inicio: el cielo compartido ---------- */
+/* Toda la sección Explorar vive aquí: el título y el subtítulo, el cielo con el panel
+   para ubicar un altar (estilos en «Explorar» más arriba) y, debajo, la invitación a
+   compartir. Es la primera sección de Inicio, por eso empieza más cerca de la barra. */
+.cielo-inicio {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.75rem, 4vw, 2.75rem);
+  padding-bottom: clamp(4rem, 9vw, 7rem);
+  text-align: center;
+}
+.seccion.cielo-inicio { padding-top: clamp(2.25rem, 5vw, 4rem); }
+.cielo-inicio-antetitulo {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 400 .8rem/1.3 'PPFraktionMono', monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.cielo-inicio-encabezado {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  max-width: 64rem;
+}
+.cielo-inicio-encabezado h1 {
+  margin: 0;
+  font-size: clamp(2.3rem, 5.4vw, 4rem);
+  line-height: 1;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.cielo-inicio-bajada {
+  max-width: 56ch;
+  margin: .35rem 0 0;
+  color: var(--ink-soft);
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* El cielo ocupa todo el ancho de la pantalla y, al llegar a él (por ejemplo con
+   «Encender una estrella»), toda la altura que queda bajo la barra. */
+.cielo-inicio .cielo-explorar {
+  justify-self: stretch;
+  margin-inline: calc(50% - 50vw);
+}
+
+.cielo-inicio-pie {
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  margin-top: calc(-1 * clamp(.5rem, 2vw, 1.25rem));
+}
+.cielo-inicio-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0;
+  color: var(--ink);
+  font: 400 .82rem/1.4 'PPFraktionMono', monospace;
+  letter-spacing: .04em;
+}
+.cielo-inicio-cuenta::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f3e5c4;
+  box-shadow: 0 0 8px 3px rgba(243, 229, 196, .38);
+}
+.cielo-inicio-cuenta:empty { display: none; }
+.cielo-inicio-ayuda { margin: 0; color: var(--ink-faint); font-size: .88rem; }
+
+.cielo-inicio-texto {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  max-width: 48rem;
+  margin-top: clamp(.5rem, 2vw, 1.25rem);
+}
+.cielo-inicio-texto > p:first-child {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.cielo-inicio-lema {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--texto-encabezado);
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.cielo-inicio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .85rem; margin-top: .75rem; }
+.cielo-inicio-acciones .btn { min-width: 13.5rem; padding: .75rem 1.25rem; font-size: .82rem; }
+.cielo-inicio-nota { margin: -.35rem 0 0; color: var(--ink-soft); font-size: .9rem; }
+.cielo-inicio-encender { background: #98e7f8; color: #1d2730; }
+.cielo-inicio-encender:hover { background: #b0effb; color: #1d2730; }
+
+/* Los tres pasos, unidos por un hilo como las estrellas del cielo. */
+.cielo-inicio-camino {
+  --separacion: clamp(1.5rem, 4vw, 3.25rem);
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.75rem, 3.5vw, 2.5rem);
+  width: min(100%, 64rem);
+  margin-top: clamp(2rem, 6vw, 4.5rem);
+}
+.cielo-inicio-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cielo-inicio-pasos li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .55rem;
+}
+.cielo-inicio-pasos li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 14px);
+  width: calc(100% + var(--separacion) - 28px);
+  height: 3px;
+  background: radial-gradient(circle, rgba(243, 229, 196, .6) .9px, transparent 1.4px) 0 50% / 7px 3px repeat-x;
+}
+.cielo-inicio-paso-luz {
+  width: 9px;
+  height: 9px;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: #f3e5c4;
+  box-shadow: 0 0 9px 3px rgba(243, 229, 196, .34), 0 0 24px rgba(243, 229, 196, .35);
+}
+.cielo-inicio-paso-num { color: var(--ink-faint); font: 400 .75rem/1 'PPFraktionMono', monospace; letter-spacing: .14em; }
+.cielo-inicio-pasos h4 {
+  margin: 0;
+  font-family: var(--texto-encabezado);
+  font-weight: 400;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  line-height: 1.1;
+}
+.cielo-inicio-pasos p { max-width: 30ch; margin: 0; color: var(--ink-soft); font-size: .98rem; line-height: 1.55; }
+
+@media (max-width: 640px) {
+  .cielo-inicio { gap: 1.5rem; }
+  .cielo-inicio-pie { margin-top: -.5rem; }
+  .cielo-inicio-acciones { flex-direction: column; align-items: stretch; width: min(100%, 20rem); }
+  .cielo-inicio-acciones .btn { min-width: 0; }
+  .cielo-inicio-camino { justify-items: stretch; }
+  .cielo-inicio-pasos { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; text-align: left; }
+  .cielo-inicio-pasos li { grid-template-columns: 9px minmax(0, 1fr); column-gap: 1.1rem; row-gap: .35rem; justify-items: start; }
+  .cielo-inicio-paso-luz { grid-column: 1; grid-row: 1; margin: .1rem 0 0; }
+  .cielo-inicio-paso-num, .cielo-inicio-pasos h4, .cielo-inicio-pasos p { grid-column: 2; }
+  .cielo-inicio-paso-num { grid-row: 1; align-self: center; }
+  .cielo-inicio-pasos li:not(:last-child)::after {
+    top: calc(.1rem + 9px + 8px);
+    bottom: calc(-1.75rem - .1rem + 8px);
+    left: 3px;
+    width: 3px;
+    height: auto;
+    background: radial-gradient(circle, rgba(243, 229, 196, .6) .9px, transparent 1.4px) 50% 0 / 3px 7px repeat-y;
+  }
+}
 .perfiles-vacio { max-width: 42rem; margin: 0 0 1.5rem; color: var(--ink-soft); }
 .perfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; }
 .perfil-tarjeta {
@@ -1046,6 +1207,7 @@ img { display: block; max-width: 100%; }
 #d-explorar-altar .perfil-cabecera .retrato {
   width: min(48%, 19rem);
   aspect-ratio: 3 / 5;
+  justify-content: center;
 }
 #d-explorar-altar .perfil-cabecera > div {
   display: flex;
@@ -1085,13 +1247,10 @@ img { display: block; max-width: 100%; }
   scrollbar-width: none;
 }
 #d-explorar-altar .vitrina::-webkit-scrollbar { display: none; }
-#d-explorar-altar .vitrina::before,
-#d-explorar-altar .vitrina::after { display: none; }
 #d-explorar-altar .pieza {
   flex-basis: 100%;
   min-height: 0;
   padding: 1.25rem .5rem;
-  border: 0;
 }
 #d-explorar-altar .pieza-visual { width: min(100%, 16rem); aspect-ratio: 4 / 5; }
 #d-explorar-altar .pieza-contenido { max-width: 34ch; }
@@ -1162,8 +1321,33 @@ img { display: block; max-width: 100%; }
 .mensaje-hijo-estado { min-height: 0; margin: 0; color: #6d675f; font-size: .85rem; text-align: center; }
 .mensaje-hijo-estado:empty { display: none; }
 .mensaje-hijo-formulario button:disabled { cursor: wait; opacity: .65; }
-.mensajes-hijo-lista { display: grid; width: 100%; min-width: 0; gap: 1.25rem; }
-.mensaje-hijo-item { display: grid; justify-items: center; gap: .5rem; }
+/* Los mensajes se leen como los objetos del relicario: de a uno, deslizando hacia el lado. */
+.mensajes-hijo-lista {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.mensajes-hijo-lista::-webkit-scrollbar { display: none; }
+.mensaje-hijo-item {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  justify-items: center;
+  align-content: start;
+  gap: .5rem;
+  scroll-snap-align: start;
+}
+.mensajes-hijo-desliza {
+  margin: -2rem 0 0;
+  color: #6d675f;
+  font: 400 .72rem/1.3 'PPFraktionMono', monospace;
+  letter-spacing: .06em;
+  text-align: center;
+}
 .mensaje-hijo-panel {
   display: grid;
   align-content: center;
@@ -1340,22 +1524,6 @@ img { display: block; max-width: 100%; }
 }
 .vitrina[data-cantidad="1"] { justify-content: center; }
 .vitrina[data-cantidad="2"] { justify-content: space-between; }
-.vitrina[data-cantidad="1"]::before,
-.vitrina[data-cantidad="1"]::after,
-.vitrina[data-cantidad="2"]::before,
-.vitrina[data-cantidad="2"]::after {
-  position: absolute;
-  top: 0;
-  bottom: .75rem;
-  width: 1px;
-  background: var(--line);
-  content: '';
-  pointer-events: none;
-}
-.vitrina[data-cantidad="1"]::before,
-.vitrina[data-cantidad="2"]::before { left: 33.333%; }
-.vitrina[data-cantidad="1"]::after,
-.vitrina[data-cantidad="2"]::after { left: 66.666%; }
 .vitrina::-webkit-scrollbar { display: none; }
 .pieza {
   position: relative;
@@ -1364,17 +1532,15 @@ img { display: block; max-width: 100%; }
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  flex: 0 0 calc((100% + 1px) / 3);
+  flex: 0 0 calc(100% / 3);
   min-width: 0;
   min-height: clamp(20rem, 68vw, 23rem);
   padding: 1rem clamp(.35rem, 1.5vw, 1.25rem);
-  border-right: 1px solid var(--line);
   color: inherit;
   scroll-snap-align: start;
   text-align: center;
   text-decoration: none;
 }
-.pieza:last-child { border-right: 0; }
 .pieza-visual { width: min(100%, clamp(5.5rem, 11vw, 13rem)); flex: 0 0 auto; aspect-ratio: 4 / 3; }
 .pieza-contenido {
   display: flex;
@@ -1407,7 +1573,7 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Objeto ---------- */
 .objeto { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: clamp(2rem, 6vw, 5rem); }
-.objeto-escena { position: sticky; top: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+.objeto-escena { position: sticky; top: calc(var(--alto-barra, 88px) + 2rem); display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
 .pedestal {
   position: relative;
   display: grid;
@@ -1630,9 +1796,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
 @keyframes fluir { to { stroke-dashoffset: -540; } }
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
-  .portada { grid-template-columns: 1fr; min-height: auto; text-align: center; padding-top: 0; }
   .lema { margin-inline: auto; }
-  .portada .acciones { justify-content: center; }
   .cenotafio-diseno { grid-template-columns: 1fr; min-height: auto; }
   .cenotafio-recuadros { min-height: 0; }
   .acciones-inicio { grid-template-columns: 1fr; }
@@ -1722,7 +1886,7 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .barra { flex-wrap: wrap; align-items: flex-start; gap: .45rem 1rem; padding-block: .8rem; }
   .marca { flex: 0 0 100%; font-size: clamp(1rem, 4vw, 1.35rem); line-height: 1.2; }
   .nav { display: grid; width: 100%; min-width: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: .35rem .3rem; }
-  .nav a { grid-row: 1; grid-column: span 2; min-width: 0; text-align: center; font-size: clamp(.68rem, 2.8vw, .78rem); letter-spacing: 0; }
+  .nav a { grid-row: 1; grid-column: span 3; min-width: 0; text-align: center; font-size: clamp(.68rem, 2.8vw, .78rem); letter-spacing: 0; }
   .cuenta-correo { grid-row: 2; grid-column: 1 / 5; max-width: none; min-width: 0; font-size: .72rem; }
   #cerrar-sesion { grid-row: 2; grid-column: 5 / 7; justify-self: end; width: max-content; max-width: 100%; padding: .4rem .15rem; font-size: .65rem; text-align: center; white-space: nowrap; }
   #d-explorar-altar {

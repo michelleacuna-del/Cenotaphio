@@ -63,6 +63,7 @@ const perfilValido = p => p && typeof p.id === 'string' && typeof p.nombre === '
     && typeof m.fecha === 'string' && Number.isFinite(Date.parse(m.fecha))));
 let altaresPublicos = [], altaresPublicosListos = false, altaresPublicosPromesa, altarEnColocacion = null, altarSeleccionado = null;
 let altarMensajesActual = null, tokenCargaMensajes = 0;
+let errorAltaresPublicos = false, vistaActual = null, seccionMostrada = null;
 const claveAltar = (ownerId, altarId) => `${ownerId}:${altarId}`;
 
 function guardar() {
@@ -337,23 +338,28 @@ function render(nueva) {
   const [, v, pid, , oid] = location.hash.split('/');
   const p = perfilesVisibles().find(x => x.id === pid);
   const o = p?.objetos.find(x => x.id === oid);
-  const vista = !v || v === 'proyecto' ? 'inicio'
-    : v === 'coleccion' || v === 'explorar' || v === 'privacidad' ? v
+  // Explorar y «Acerca del proyecto» son secciones de Inicio: sus rutas bajan hasta ellas.
+  const vista = !v || v === 'proyecto' || v === 'explorar' ? 'inicio'
+    : v === 'coleccion' || v === 'privacidad' ? v
       : o ? 'objeto' : p && !oid ? 'perfil' : 'nada';
+  const mismaVista = vista === vistaActual;
   actual = { p, o };
+  vistaActual = vista;
 
+  // El desplegable de un altar se abre desde el cielo de Inicio; se cierra solo si se
+  // navega a otra vista.
   const desplegableExplorar = $('#d-explorar-altar');
-  if (vista !== 'explorar' && desplegableExplorar.open) desplegableExplorar.close();
+  if (desplegableExplorar.open && desplegableExplorar.dataset.origen !== vista) desplegableExplorar.close();
   $$('[data-vista]').forEach(s => (s.hidden = s.dataset.vista !== vista));
+  if (vista === 'inicio') pintarInicio();
   if (vista === 'coleccion') pintarColeccion();
-  if (vista === 'explorar') pintarExplorar();
   if (vista === 'perfil') pintarPerfil();
   if (vista === 'objeto') pintarObjeto();
 
   document.title = vista === 'privacidad'
     ? `Políticas de privacidad · ${tituloBase}`
     : [o?.nombre || p?.nombre, tituloBase].filter(Boolean).join(' · ');
-  const navActual = vista === 'inicio' ? 'inicio' : vista === 'explorar' ? 'explorar'
+  const navActual = vista === 'inicio' ? 'inicio'
     : vista === 'coleccion' || vista === 'perfil' || vista === 'objeto' ? 'coleccion' : null;
   $$('[data-nav]').forEach(a => a.dataset.nav === navActual
     ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -362,15 +368,25 @@ function render(nueva) {
       ? 'Falta configurar Supabase para entrar a Mi altar. Sigue las instrucciones de mixi-app/SUPABASE.md.'
       : errorCarga);
   }
+  const seccion = v === 'explorar' ? '#explorar' : v === 'proyecto' ? '#acerca-del-proyecto' : null;
   if (nueva) {
-    if (v !== 'proyecto') scrollTo(0, 0);
-    $('#vista').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (!seccion) scrollTo(0, 0);
+    // Si se baja a una sección, la vista aparece sin desplazarse para que el salto llegue justo.
+    if (!mismaVista) {
+      $('#vista').animate(seccion ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
   }
-  if (v === 'proyecto') {
-    setTimeout(() => {
-      $('#acerca-del-proyecto').scrollIntoView({ block: 'start', behavior: 'instant' });
-    }, 50);
+  // Solo se baja a la sección al llegar a la ruta, no cada vez que se vuelven a pintar los datos.
+  // Se espera a las tipografías: si cambian el alto del título, el salto quedaría corrido.
+  if (seccion && (nueva || seccionMostrada !== location.hash)) {
+    seccionMostrada = location.hash;
+    const suave = nueva && mismaVista && !movimientoReducido.matches;
+    document.fonts.ready.then(() => setTimeout(() =>
+      $(seccion).scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'instant' }), 50));
+  } else if (!seccion) {
+    seccionMostrada = null;
   }
 }
 
@@ -398,28 +414,31 @@ function pintarColeccion() {
   }));
 }
 
-function pintarExplorar() {
+function asegurarAltaresPublicos() {
   if (!altaresPublicosListos && !altaresPublicosPromesa) altaresPublicosPromesa = cargarAltaresPublicos();
-  pintarCielo();
 }
 
 function altaresLocalesPublicos() {
   return perfilesVisibles().filter(p => !p.soloLectura && !p.privado);
 }
 
-function pintarCielo() {
-  const cielo = $('#cielo'), estrellas = $('#cielo-estrellas'), selector = $('#altar-explorar');
-  const perfiles = perfilesVisibles();
-  const perfilesPorClave = new Map(perfiles.map(p => [claveAltar(usuarioActual?.id, p.id), p]));
+// Las estrellas del cielo compartido: los altares públicos y, si hay sesión, los propios ya ubicados.
+function altaresDelCielo() {
+  const perfilesPorClave = new Map(perfilesVisibles().map(p => [claveAltar(usuarioActual?.id, p.id), p]));
   const remotos = altaresPublicos.filter(altar => !perfilesPorClave.get(claveAltar(altar.owner_id, altar.id))?.privado);
   const locales = altaresLocalesPublicos().filter(p => puntoCieloValido(p.puntoCielo)).map(p => ({
     id: p.id, owner_id: usuarioActual.id, nombre: p.nombre, x: p.puntoCielo.x, y: p.puntoCielo.y
   }));
   const idsLocales = new Set(locales.map(altar => claveAltar(altar.owner_id, altar.id)));
-  const altares = [
+  return [
     ...remotos.filter(altar => !idsLocales.has(claveAltar(altar.owner_id, altar.id))),
     ...locales
   ];
+}
+
+function pintarCielo() {
+  const cielo = $('#cielo'), estrellas = $('#cielo-estrellas'), selector = $('#altar-explorar');
+  const altares = altaresDelCielo();
   estrellas.replaceChildren();
   for (const altar of altares) {
     const estrella = document.createElement('button');
@@ -469,12 +488,16 @@ function pintarCielo() {
   }
   selector.disabled = disponibles.length === 0;
   $('#cielo-ubicar').disabled = disponibles.length === 0;
+  // Sin cuenta no se puede guardar una estrella: el panel lo dice y ofrece entrar o crearla.
+  $('#cielo-cuenta').hidden = !!usuarioActual;
+  $('#cielo-acciones').hidden = !usuarioActual;
   if (!disponibles.length && usuarioActual) {
-    $('#cielo-mensaje').textContent = 'Crea un altar en Mi altar para elegir un punto y mostrarlo en Explorar.';
+    $('#cielo-mensaje').textContent = 'Crea un altar en Mi altar para elegir un punto y mostrarlo en este cielo.';
   }
   if (altares.length === 0) {
     $('#cielo-seleccion').textContent = 'Todavía no hay altares ubicados en este cielo.';
   }
+  pintarCuentaCielo();
 }
 
 function mostrarAltarExplorado(id, ownerId) {
@@ -518,6 +541,7 @@ function mostrarAltarExplorado(id, ownerId) {
   $('#mensajes-publicos-titulo').textContent = `Deja un mensaje para ${nombre}`;
   $('#mensajes-publicos-lista').replaceChildren();
   $('#mensajes-publicos-lista').hidden = true;
+  $('#mensajes-publicos-desliza').hidden = true;
   $('#mensaje-publico-estado').textContent = '';
   configurarFormularioMensajesPublicos();
   if (altarMensajesActual) void cargarMensajesPublicos(altarMensajesActual);
@@ -549,6 +573,7 @@ function mostrarAltarExplorado(id, ownerId) {
   }
 
   const dialogo = $('#d-explorar-altar');
+  dialogo.dataset.origen = vistaActual;
   if (!dialogo.open) dialogo.showModal();
 }
 
@@ -622,6 +647,11 @@ $('#altar-explorar').addEventListener('change', () => {
   $('#cielo-mensaje').textContent = '';
 });
 $('#cielo-ubicar').addEventListener('click', iniciarUbicacion);
+$('#cielo-acceder').addEventListener('click', () => {
+  // Así, al iniciar sesión, la página vuelve a bajar a este cielo para ubicar la estrella.
+  if (location.hash !== '#/explorar') history.replaceState(null, '', '#/explorar');
+  mostrarAcceso();
+});
 async function cargarAltaresPublicos() {
   try {
     if (clienteSupabase) {
@@ -639,9 +669,11 @@ async function cargarAltaresPublicos() {
       altaresPublicos = [];
       $('#cielo-mensaje').textContent = 'Las estrellas públicas aparecerán aquí cuando haya altares ubicados.';
     }
+    errorAltaresPublicos = false;
   } catch (error) {
     console.error('No se pudieron cargar los altares públicos para Explorar.', error);
     altaresPublicos = [];
+    errorAltaresPublicos = true;
     $('#cielo-mensaje').textContent = 'No se pudieron cargar los altares públicos. Revisa tu conexión e inténtalo de nuevo.';
   }
   altaresPublicosListos = true;
@@ -649,6 +681,28 @@ async function cargarAltaresPublicos() {
   if (altaresPublicos.length === 0) {
     $('#cielo-seleccion').textContent = 'Todavía no hay altares ubicados en este cielo.';
   }
+}
+
+// ---------- Inicio ----------
+// Inicio muestra el cielo de Explorar (pintarCielo). Debajo se cuenta cuántas estrellas
+// brillan y se decide adónde lleva «Encender una estrella».
+const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
+
+function pintarInicio() {
+  asegurarAltaresPublicos();
+  pintarCielo();
+}
+
+function pintarCuentaCielo() {
+  const n = altaresDelCielo().length;
+  $('#cielo-inicio-cuenta').textContent = n ? cuenta(n, 'estrellas')
+    : !altaresPublicosListos ? texto('cielo-inicio-cargando')
+      : errorAltaresPublicos ? texto('cielo-inicio-error') : texto('cielo-inicio-vacio');
+  $('#cielo-inicio-ayuda').hidden = n === 0;
+  // Quien ya tiene altares sube al cielo a ubicarlos; quien no, empieza por crear uno.
+  const tieneAltares = Boolean(usuarioActual && estado) && perfilesVisibles().some(p => !p.soloLectura);
+  $('#cielo-inicio-encender').href = tieneAltares ? '#/explorar' : '#/coleccion';
+  $('#cielo-inicio-nota').hidden = !!usuarioActual;
 }
 
 function pintarPerfil() {
@@ -719,6 +773,8 @@ function pintarMensajesPublicos(mensajes) {
     return item;
   }));
   lista.hidden = mensajes.length === 0;
+  // Se leen de a uno deslizando hacia el lado; el aviso solo aparece si hay más de uno.
+  $('#mensajes-publicos-desliza').hidden = mensajes.length < 2;
 }
 
 async function cargarMensajesPublicos(altar) {
@@ -1128,6 +1184,11 @@ $('#form-mensaje-publico').addEventListener('submit', async e => {
     formulario.reset();
     estadoMensaje.textContent = 'Tu mensaje quedó publicado.';
     await cargarMensajesPublicos(altar);
+    // Los mensajes van del más antiguo al más nuevo: se desliza hasta el recién publicado.
+    const lista = $('#mensajes-publicos-lista');
+    if (altarMensajesActual === altar) {
+      lista.scrollTo({ left: lista.scrollWidth, behavior: movimientoReducido.matches ? 'instant' : 'smooth' });
+    }
   } catch (error) {
     console.error('No se pudo publicar el mensaje en el altar.', error);
     if (altarMensajesActual === altar) estadoMensaje.textContent = 'No se pudo publicar el mensaje. Inténtalo de nuevo.';
@@ -1261,6 +1322,27 @@ addEventListener('hashchange', () => {
   if (location.hash && !location.hash.startsWith('#/')) return;
   render(true);
 });
+// Un enlace a la ruta en la que ya se está («Encender una estrella» otra vez, INICIO más abajo)
+// no cambia el hash ni dispara hashchange: igual se vuelve a llevar a su sección.
+document.addEventListener('click', e => {
+  const enlace = e.target.closest('a[href^="#/"]');
+  if (!enlace || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (enlace.getAttribute('href') !== (location.hash || '#/')) return;
+  e.preventDefault();
+  render(true);
+});
+
+// ---------- Barra fija ----------
+// La barra queda arriba al bajar (position: sticky en styles.css). Su alto cambia en
+// celulares o al iniciar sesión, así que se mide para que los saltos y el foco no
+// queden tapados; con la página desplazada recibe una sombra suave.
+const barraSuperior = $('.barra');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--alto-barra', `${barraSuperior.offsetHeight}px`);
+}).observe(barraSuperior);
+const marcarBarraDesplazada = () => barraSuperior.classList.toggle('desplazada', scrollY > 4);
+addEventListener('scroll', marcarBarraDesplazada, { passive: true });
+marcarBarraDesplazada();
 
 // ---------- Aviso ----------
 let avisoTimer;
