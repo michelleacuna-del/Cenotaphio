@@ -160,10 +160,12 @@ as $$
       select jsonb_agg(jsonb_build_object(
         'id', objeto ->> 'id',
         'nombre', coalesce(objeto ->> 'nombre', ''),
-        'tipo', coalesce(objeto ->> 'tipo', ''),
         'fecha', coalesce(objeto ->> 'fecha', ''),
-        'descripcion', coalesce(objeto ->> 'descripcion', ''),
-        'historia', coalesce(objeto ->> 'historia', ''),
+        'historia', case
+          when textos.descripcion is null then coalesce(textos.historia, '')
+          when textos.historia is null or textos.historia = textos.descripcion then textos.descripcion
+          else textos.descripcion || E'\n\n' || textos.historia
+        end,
         'foto', coalesce(objeto ->> 'foto', ''),
         'video', case
           when jsonb_typeof(objeto -> 'video' -> 'path') = 'string'
@@ -177,6 +179,14 @@ as $$
           else '[]'::jsonb
         end
       ) with ordinality as objetos(objeto, orden)
+      cross join lateral (
+        select
+          coalesce(
+            nullif(btrim(objeto ->> 'descripcion'), ''),
+            nullif(btrim(objeto ->> 'description'), '')
+          ) as descripcion,
+          nullif(btrim(objeto ->> 'historia'), '') as historia
+      ) as textos
       where jsonb_typeof(objeto) = 'object'
         and jsonb_typeof(objeto -> 'id') = 'string'
     ), '[]'::jsonb)

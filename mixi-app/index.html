@@ -353,13 +353,11 @@
         </div>
 
         <div class="objeto-texto">
-          <p class="antetitulo"><span data-campo="tipo"></span><span data-campo="separadorTipo"></span>recuerdo de <span data-campo="perfil"></span></p>
+          <p class="antetitulo">recuerdo de <span data-campo="perfil"></span></p>
           <h1 data-campo="nombre"></h1>
           <dl class="datos">
             <div><dt>Fecha</dt><dd data-campo="fecha"></dd></div>
           </dl>
-          <p class="descripcion" data-campo="descripcion"></p>
-
           <h2 class="subtitulo">Su historia</h2>
           <p class="historia" data-campo="historia"></p>
 
@@ -431,7 +429,6 @@
       <span class="pieza-visual"></span>
       <span class="pieza-contenido">
         <span class="pieza-nombre" data-campo="nombre"></span>
-        <span class="pieza-descripcion" data-campo="descripcion"></span>
         <span class="pieza-fecha" data-campo="fecha"></span>
       </span>
     </a>
@@ -463,7 +460,7 @@
   <dialog class="modal" id="d-objeto" aria-labelledby="d-objeto-titulo">
     <form class="modal-caja formulario" method="dialog">
       <h2 id="d-objeto-titulo"></h2>
-      <label class="campo"><span>Qué es</span><input name="tipo" required maxlength="80" placeholder="Por ejemplo, una pulsera del hospital"></label>
+      <label class="campo"><span>Nombre del recuerdo</span><input name="nombre" required maxlength="80" placeholder="Por ejemplo, Pulsera del hospital"></label>
       <label class="campo"><span>Fecha</span><input type="date" name="fecha"></label>
       <label class="campo"><span>Su historia</span><textarea name="historia" rows="4" placeholder="Quién lo trajo, qué recuerdas al tocarlo…"></textarea></label>
       <div class="campo"><span>Fotografía o video</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><span class="previa"></span></label><small>Videos MP4, MOV o WebM de hasta 50 MB.</small></div>

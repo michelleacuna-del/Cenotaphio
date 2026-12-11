@@ -642,6 +642,24 @@ async function cargarAltarPublico(id, ownerId, nombre, token) {
 
 // Rellena el desplegable de Explorar. Sin perfil solo muestra el nombre y el aviso.
 // Los recuerdos llevan a su página solo en los altares propios: los ajenos no tienen esa ruta.
+function textoRecuerdo(valor) {
+  if (typeof valor === 'string') return valor.trim();
+  if (Array.isArray(valor)) {
+    return valor
+      .filter(parrafo => typeof parrafo === 'string')
+      .map(parrafo => parrafo.trim())
+      .filter(Boolean)
+      .join('\n\n');
+  }
+  return '';
+}
+
+function historiaRecuerdo(objeto) {
+  const historia = textoRecuerdo(objeto.historia);
+  const descripcion = textoRecuerdo(objeto.descripcion) || textoRecuerdo(objeto.description);
+  return [...new Set([descripcion, historia].filter(Boolean))].join('\n\n');
+}
+
 function pintarFichaExplorada(perfil, nombre, aviso, propio) {
   $('#explorar-perfil-nombre').textContent = nombre;
   $('#explorar-perfil-fechas').textContent = perfil
@@ -680,14 +698,24 @@ function pintarFichaExplorada(perfil, nombre, aviso, propio) {
     const objetos = ordenados(perfil);
     vitrina.replaceChildren(...objetos.map(objeto => {
       const pieza = clon('t-pieza');
-      if (propio) pieza.href = rutaObjeto(perfil, objeto);
-      else pieza.removeAttribute('href');
+      if (propio) {
+        pieza.href = rutaObjeto(perfil, objeto);
+      } else {
+        pieza.removeAttribute('href');
+      }
       visual($('.pieza-visual', pieza), objeto, true);
+      const historia = historiaRecuerdo(objeto);
       llenar(pieza, {
         nombre: objeto.nombre,
-        descripcion: objeto.descripcion,
         fecha: fecha(objeto.fecha) || texto('sin-fecha')
       });
+      const detalle = document.createElement('span');
+      detalle.className = 'explorar-pieza-detalle';
+      const historiaEl = document.createElement('span');
+      historiaEl.className = 'explorar-pieza-historia';
+      historiaEl.textContent = historia || 'Sin historia compartida.';
+      detalle.append(historiaEl);
+      pieza.append(detalle);
       return pieza;
     }));
     vitrina.hidden = objetos.length === 0;
@@ -852,7 +880,6 @@ function pintarPerfil() {
     visual($('.pieza-visual', n), o, true);
     llenar(n, {
       nombre: o.nombre,
-      descripcion: o.descripcion,
       fecha: fecha(o.fecha) || texto('sin-fecha')
     });
     return n;
@@ -955,12 +982,11 @@ async function eliminarMensajePublico(mensajeId) {
 
 function pintarObjeto() {
   const { p, o } = actual, sec = $('[data-vista=objeto]'), lista = ordenados(p), i = lista.indexOf(o), n = lista.length;
-  const tipo = nombreTipo(o.tipo);
   llenar(sec, {
-    nombre: o.nombre, perfil: p.nombre, tipo: tipo === o.nombre ? '' : tipo || texto('tipo-desconocido'),
-    separadorTipo: tipo && tipo !== o.nombre ? ' · ' : '',
-    fecha: fecha(o.fecha) || texto('sin-fecha'), descripcion: o.descripcion,
-    historia: o.historia || texto('sin-historia'), posicion: texto('posicion', { n: i + 1, total: n })
+    nombre: o.nombre, perfil: p.nombre,
+    fecha: fecha(o.fecha) || texto('sin-fecha'),
+    historia: historiaRecuerdo(o) || texto('sin-historia'),
+    posicion: texto('posicion', { n: i + 1, total: n })
   });
   $('#enlace-perfil').href = '#/perfil/' + p.id;
   const pedestal = $('#pedestal');
@@ -974,16 +1000,6 @@ function pintarObjeto() {
   $('#foto-texto').textContent = texto((o.foto || o.video) ? 'foto-cambiar' : 'foto-subir');
   $('.objeto-texto .acciones', sec).hidden = !!p.soloLectura;
 
-}
-
-const tiposLegado = {
-  zapatito: 'Zapatito', osito: 'Peluche', mechon: 'Mechón de pelo', pulsera: 'Pulsera',
-  chupete: 'Chupete', foto: 'Fotografía', ecografia: 'Ecografía', carta: 'Carta',
-  dibujo: 'Dibujo', vhs: 'Cassette', cajita: 'Cajita', mantita: 'Mantita',
-  autito: 'Juguete', flor: 'Flor', diente: 'Diente de leche', sonajero: 'Sonajero'
-};
-function nombreTipo(tipo) {
-  return tiposLegado[tipo] || tipo;
 }
 
 // ---------- Ventanas ----------
@@ -1212,7 +1228,7 @@ function formPerfil(p) {
 
 async function guardarDatosObjeto(p, objeto, datos, archivoVideo) {
   const nuevo = !objeto;
-  const o = objeto || { id: uid(), foto: '', nombre: datos.tipo, ...posicionLibre(p) };
+  const o = objeto || { id: uid(), foto: '', nombre: datos.nombre, ...posicionLibre(p) };
   const anterior = objeto ? { ...objeto } : null;
   const usuarioId = usuarioActual?.id;
   let videoNuevo = null;
@@ -1223,6 +1239,11 @@ async function guardarDatosObjeto(p, objeto, datos, archivoVideo) {
 
     if (nuevo) p.objetos.push(o);
     Object.assign(o, datos);
+    if ('historia' in datos) {
+      o.historia = textoRecuerdo(datos.historia);
+      delete o.descripcion;
+      delete o.description;
+    }
     if (videoNuevo) {
       o.foto = '';
       o.video = videoNuevo;
@@ -1280,7 +1301,7 @@ async function reemplazarMedioObjeto(o, medio) {
 function formObjeto(o) {
   const { p } = actual, d = $('#d-objeto');
   $('h2', d).textContent = texto(o ? 'recuerdo-editar' : 'recuerdo-nuevo');
-  abrir(d, { ...o, tipo: nombreTipo(o?.tipo || '') }, async (datos, valor) => {
+  abrir(d, { ...o, nombre: o?.nombre || '', historia: historiaRecuerdo(o || {}) }, async (datos, valor) => {
     if (valor !== 'ok') return;
     const archivoVideo = datos.videoArchivo;
     delete datos.videoArchivo;
