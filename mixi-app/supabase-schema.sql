@@ -136,8 +136,8 @@ $$;
 revoke all on function public.is_public_altar(uuid, text) from public, anon, authenticated;
 
 -- Ficha de un altar ubicado en el cielo, para verla en Explorar con o sin cuenta.
--- Solo entrega los campos listados aquí: el nombre de la madre, las conexiones y el
--- resto del respaldo no salen de esta función.
+-- Solo entrega los campos listados aquí: las conexiones y el resto del respaldo no salen
+-- de esta función.
 create or replace function public.get_public_altar(p_owner_id uuid, p_altar_id text)
 returns jsonb
 language sql

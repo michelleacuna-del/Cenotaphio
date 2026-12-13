@@ -35,7 +35,6 @@ function semilla() {
       ? { x: +a.dataset.cieloX, y: +a.dataset.cieloY } : null,
     nombre: dato(a, 'nombre'), relacion: dato(a, 'relacion'), nacimiento: dato(a, 'nacimiento'),
     partida: dato(a, 'partida'), frase: dato(a, 'frase'), bio: dato(a, 'bio'), proceso_perdida: dato(a, 'proceso_perdida'),
-    nombre_madre: dato(a, 'nombre_madre'),
     objetos: $$('.recuerdo', a).map(r => ({
       id: r.dataset.codigo, tipo: r.dataset.tipo, x: +r.dataset.x || 50, y: +r.dataset.y || 50, foto: r.dataset.foto || '',
       nombre: dato(r, 'nombre'), fecha: dato(r, 'fecha'), lugar: dato(r, 'lugar'), descripcion: dato(r, 'descripcion'),
@@ -70,6 +69,7 @@ const claveAltar = (ownerId, altarId) => `${ownerId}:${altarId}`;
 function guardar() {
   if (!estado || !usuarioActual || !clienteSupabase) return;
   const userId = usuarioActual.id;
+  estado.perfiles.forEach(perfil => { delete perfil.nombre_madre; });
   const respaldo = { version: 1, perfiles: JSON.parse(JSON.stringify(estado.perfiles)) };
   $('#estado-respaldo').textContent = 'Guardando respaldo…';
   errorRespaldo = false;
@@ -183,6 +183,7 @@ function perfilesLegado() {
     if (!Array.isArray(legado.perfiles) || legado.perfiles.some(p => !perfilValido(p))) {
       throw new Error('Los datos locales no tienen el formato esperado.');
     }
+    legado.perfiles.forEach(perfil => { delete perfil.nombre_madre; });
     return legado.perfiles;
   } catch (error) {
     console.error('No se pudieron leer los datos anteriores de este navegador.', error);
@@ -863,8 +864,7 @@ function pintarPerfil() {
   const { p } = actual, sec = $('[data-vista=perfil]'), hay = p.objetos.length;
   sec.style.setProperty('--h', p.hue);
   retrato($('.retrato', sec), p);
-  const madre = (p.nombre_madre || '').trim();
-  llenar(sec, { nombre: p.nombre, relacion: p.relacion || texto('relacion-vacia'), madre: madre && texto('madre', { nombre: madre }), fechas: rango(p, fecha) || texto('fechas-vacias'), frase: p.frase, bio: p.bio, proceso_perdida: p.proceso_perdida });
+  llenar(sec, { nombre: p.nombre, relacion: p.relacion || texto('relacion-vacia'), fechas: rango(p, fecha) || texto('fechas-vacias'), frase: p.frase, bio: p.bio, proceso_perdida: p.proceso_perdida });
   $('#perfil-referencia').hidden = !p.soloLectura;
   $('.perfil-cabecera .acciones', sec).hidden = !!p.soloLectura;
   $('.archivo-barra .herramientas', sec).hidden = !!p.soloLectura;
@@ -1208,7 +1208,6 @@ let borradorNuevoPerfil = null;
 
 function formPerfil(p) {
   const d = $('#d-perfil');
-  $('.campo-frase-perfil', d).hidden = !p;
   $('h2', d).textContent = texto(p ? 'perfil-editar' : 'perfil-nuevo');
   abrir(d, p || borradorNuevoPerfil || {}, (datos, valor) => {
     if (valor !== 'ok') {
@@ -1592,9 +1591,11 @@ async function cargarCuenta(session) {
         if (errorInicial) throw errorInicial;
       }
       if (sesionActual?.user?.id !== userId) return;
+      perfiles.forEach(perfil => { delete perfil.nombre_madre; });
       estado = { firma, usuarioId: userId, perfiles };
       authLista = true;
       errorRespaldo = false;
+      void guardar();
       $('#estado-respaldo').textContent = 'Respaldo sincronizado.';
       actualizarImportacionLocal();
       mostrarSitio();

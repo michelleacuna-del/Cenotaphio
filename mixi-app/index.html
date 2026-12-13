@@ -301,7 +301,6 @@
         <div>
           <p class="antetitulo" data-campo="relacion"></p>
           <h1 data-campo="nombre"></h1>
-          <p class="perfil-madre" data-campo="madre"></p>
           <p class="perfil-referencia" id="perfil-referencia" hidden>Ejemplo de referencia · solo lectura</p>
           <p class="fechas" data-campo="fechas"></p>
           <p class="frase" data-campo="frase"></p>
@@ -377,20 +376,30 @@
         <p>Esta información describe qué datos puede guardar Cenotaphio y cómo se usan en la aplicación.</p>
       </section>
       <div class="pagina-legal">
-        <h2>Información que puedes guardar</h2>
-        <p>Los altares pueden incluir nombres, relaciones, fechas, textos, recuerdos, fotografías y videos que agregues. Evita incluir información que no quieras guardar en tu cuenta.</p>
+        <section class="pagina-legal-bloque">
+          <h2>Información que puedes guardar</h2>
+          <p>Los altares pueden incluir nombres, relaciones, fechas, textos, recuerdos, fotografías y videos que agregues. Evita incluir información que no quieras guardar en tu cuenta.</p>
+        </section>
 
-        <h2>Cuenta y respaldos</h2>
-        <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
+        <section class="pagina-legal-bloque">
+          <h2>Cuenta y respaldos</h2>
+          <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
+        </section>
 
-        <h2>Altares en el cielo compartido</h2>
-        <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, cualquier persona que visite el sitio, con o sin cuenta, puede ver el altar: su nombre, retrato, relación, fechas, textos y los recuerdos del relicario, incluidas sus fotografías y videos. El nombre de la madre no se muestra en el cielo compartido. La posición en el cielo es simbólica; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
+        <section class="pagina-legal-bloque">
+          <h2>Altares en el cielo compartido</h2>
+          <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, cualquier persona que visite el sitio, con o sin cuenta, puede ver el altar: su nombre, retrato, relación, fechas, textos y los recuerdos del relicario, incluidas sus fotografías y videos. La posición en el cielo es simbólica; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
+        </section>
 
-        <h2>Almacenamiento y servicios externos</h2>
-        <p>El navegador puede conservar preferencias de visualización y datos antiguos de altares. La importación de esos datos a una cuenta requiere tu confirmación. La aplicación usa Supabase para la cuenta y los respaldos, y Google Fonts para cargar algunas tipografías.</p>
+        <section class="pagina-legal-bloque">
+          <h2>Almacenamiento y servicios externos</h2>
+          <p>El navegador puede conservar preferencias de visualización y datos antiguos de altares. La importación de esos datos a una cuenta requiere tu confirmación. La aplicación usa Supabase para la cuenta y los respaldos, y Google Fonts para cargar algunas tipografías.</p>
+        </section>
 
-        <h2>Consultas</h2>
-        <p>Para consultas sobre privacidad, escribe a <a href="mailto:mi.acunaparra@gmail.com">mi.acunaparra@gmail.com</a>.</p>
+        <section class="pagina-legal-bloque">
+          <h2>Consultas</h2>
+          <p>Para consultas sobre privacidad, escribe a <a href="mailto:mi.acunaparra@gmail.com">mi.acunaparra@gmail.com</a>.</p>
+        </section>
       </div>
     </section>
 
@@ -441,12 +450,10 @@
       <h2 id="d-perfil-titulo"></h2>
       <label class="campo"><span>Nombre</span><input name="nombre" required placeholder="Su nombre"></label>
       <label class="campo"><span>Quién es para ti</span><input name="relacion" placeholder="Hija, hijo, hije…"></label>
-      <label class="campo"><span>Nombre de la madre</span><input name="nombre_madre" autocomplete="off" placeholder="Nombre y apellido"></label>
       <div class="fila">
         <label class="campo"><span>Nacimiento</span><input type="date" name="nacimiento"></label>
         <label class="campo"><span>Partida</span><input type="date" name="partida"></label>
       </div>
-      <label class="campo campo-frase-perfil"><span>Una frase</span><input name="frase" placeholder="Algo que lo o la describa"></label>
       <label class="campo"><span>¿Cómo fue el proceso de pérdida para ti?</span><textarea name="proceso_perdida" rows="3" placeholder="Lo que quieras compartir…"></textarea></label>
       <div class="campo"><span>Retrato</span><label class="campo-imagen"><input type="file" name="foto" accept="image/*"><span class="previa"></span></label></div>
       <small class="ubicacion-ayuda">Este altar solo aparecerá en el cielo compartido de Inicio si eliges y guardas un punto. Desde ese momento, cualquier visitante podrá ver su retrato, sus textos y su relicario.</small>
@@ -520,7 +527,6 @@
 
     <!-- Página de un perfil -->
     <p data-texto="relacion-vacia">Hije</p>
-    <p data-texto="madre">Madre: {nombre}</p>
     <p data-texto="fechas-vacias">Fechas por completar</p>
     <p data-texto="rango">{desde} — {hasta}</p>
 
