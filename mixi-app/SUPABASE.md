@@ -6,10 +6,10 @@ La aplicación deja Inicio, con su sección Explorar, disponible sin iniciar ses
 
 1. Crea un proyecto en Supabase.
 2. En **SQL Editor**, ejecuta el contenido de `supabase-schema.sql`. La tabla de respaldos activa RLS y solo permite a cada cuenta leer y modificar su propia fila. `get_public_altars()` expone el identificador público de la cuenta propietaria junto con los datos básicos de altares que eligieron una posición; las funciones de mensajes permiten leer los mensajes de esos altares y publicar o borrar mensajes con una cuenta iniciada, sin exponer los respaldos ni conceder acceso directo a la tabla. El esquema también crea el bucket privado `memory-videos`, con acceso limitado a la carpeta de cada cuenta y un máximo de 50 MB por video.
-3. En **Authentication → URL Configuration**, configura como **Site URL** `https://miacunaparra.github.io/Cenotaphio/` y agrega esa misma dirección a **Redirect URLs**. Agrega también las URLs locales que utilizarás para desarrollo.
+3. En **Authentication → URL Configuration**, configura como **Site URL** `https://michelleacuna-del.github.io/Cenotaphio/` y agrega esa misma dirección a **Redirect URLs**. Agrega también las URLs locales que utilizarás para desarrollo.
 4. En **Authentication → Providers → Email**, habilita correo y contraseña. La confirmación de correo puede requerir configurar SMTP para el dominio de producción.
 5. Copia la **Project URL** y la **publishable key** (o la `anon` key heredada) a `supabase-config.js`, en `url` y `anonKey`. La configuración de este sitio ya está completada con esos valores públicos.
-6. El sitio se publica en HTTPS en `https://miacunaparra.github.io/Cenotaphio/` mediante GitHub Actions cada vez que se actualiza `main`. Tras configurar el esquema y los ajustes de autenticación, prueba registro, confirmación, inicio de sesión, recuperación de contraseña y aislamiento entre dos cuentas.
+6. El sitio se publica en HTTPS en `https://michelleacuna-del.github.io/Cenotaphio/` mediante GitHub Actions cada vez que se actualiza `main`. Tras configurar el esquema y los ajustes de autenticación, prueba registro, confirmación, inicio de sesión, recuperación de contraseña y aislamiento entre dos cuentas.
 
 La clave publishable/anon se usa en el navegador; nunca pongas una `service_role` o clave secreta en este archivo. La protección de los datos depende de las políticas RLS del esquema.
 
