@@ -279,6 +279,10 @@
                 <span>Tu mensaje</span>
                 <textarea id="mensaje-publico-texto" name="mensaje" rows="6" maxlength="2000" required placeholder="Escribe un recuerdo o unas palabras para esta familia..."></textarea>
               </label>
+              <label class="campo" for="mensaje-publico-remitente">
+                <span>Tu nombre</span>
+                <input id="mensaje-publico-remitente" name="remitente" type="text" maxlength="60" autocomplete="nickname" placeholder="Firma con tu nombre (opcional)">
+              </label>
               <button class="btn btn-principal" id="enviar-mensaje-publico" type="submit">Enviar</button>
               <button class="btn btn-principal" id="iniciar-sesion-mensaje" type="button" hidden>Inicia sesión para escribir</button>
               <p class="mensaje-hijo-estado" id="mensaje-publico-estado" role="status" aria-live="polite"></p>
@@ -539,6 +543,8 @@
     <p data-texto="sin-lugar">—</p>
     <p data-texto="sin-historia">Todavía no hay una historia escrita para este recuerdo.</p>
     <p data-texto="tipo-desconocido">Recuerdo</p>
+    <p data-texto="historia-leer-mas">Leer más</p>
+    <p data-texto="historia-leer-menos">Leer menos</p>
     <p data-texto="posicion">{n} / {total}</p>
     <p data-texto="foto-subir">Subir foto o video</p>
     <p data-texto="foto-cambiar">Cambiar foto o video</p>
@@ -553,7 +559,10 @@
     <p data-texto="borrar-mensaje-titulo">¿Eliminar este mensaje?</p>
     <p data-texto="borrar-mensaje-texto">El mensaje se quitará de este relicario. Esta acción no se puede deshacer.</p>
     <p data-texto="borrar-mensaje-boton">Eliminar mensaje</p>
+    <!-- Firma de los mensajes que se dejaron sin nombre -->
+    <p data-texto="mensaje-anonimo">Anónimo</p>
     <!-- Cielo compartido de Inicio -->
+    <p data-texto="estrella-abrir">Toca de nuevo para abrir</p>
     <p data-texto="estrellas-uno">Hoy brilla una estrella en este cielo.</p>
     <p data-texto="estrellas-varios">Hoy brillan {n} estrellas en este cielo. Elige una estrella para ver su nombre y dejar un mensaje.
 

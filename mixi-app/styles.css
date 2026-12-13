@@ -83,7 +83,8 @@ body:has([data-vista="objeto"]:not([hidden])) {
   color-scheme: dark;
 }
 body:has([data-vista="perfil"]:not([hidden])),
-body:has([data-vista="objeto"]:not([hidden])) {
+body:has([data-vista="objeto"]:not([hidden])),
+body:has([data-vista="privacidad"]:not([hidden])) {
   --bg: #fff;
   --bg-2: #fff;
   --surface: #fff;
@@ -267,11 +268,16 @@ img { display: block; max-width: 100%; }
   text-underline-offset: .2em;
 }
 .pagina-legal {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2rem);
   max-width: 46rem;
   padding: 0 0 4rem;
 }
-.pagina-legal h2 { margin: 2rem 0 .75rem; }
-.pagina-legal p { color: var(--ink-soft); }
+.pagina-legal-bloque { display: grid; gap: .65rem; }
+.pagina-legal-bloque h2 { font-size: clamp(1.35rem, 2vw, 1.65rem); }
+.pagina-legal-bloque h2,
+.pagina-legal-bloque p { margin: 0; }
+.pagina-legal-bloque p { color: var(--ink-soft); }
 .pagina-legal a { color: var(--ink); }
 
 /* ---------- Botones ---------- */
@@ -749,6 +755,23 @@ img { display: block; max-width: 100%; }
 }
 .cielo-estrella:hover .cielo-nombre, .cielo-estrella:focus-visible .cielo-nombre,
 .cielo-estrella[aria-pressed="true"] .cielo-nombre { opacity: 1; }
+/* En celular, tras el primer toque: indica que un segundo toque abre el altar. */
+.cielo-abrir {
+  position: absolute;
+  top: calc(80% + 1.15rem);
+  left: 50%;
+  display: none;
+  color: rgba(245, 239, 227, .82);
+  font: 400 .62rem/1.2 'PPFraktionMono', monospace;
+  letter-spacing: .04em;
+  text-shadow: 0 0 2px #10131d, 0 1px 6px #10131d;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.cielo-estrella[data-previa] .cielo-abrir { display: block; }
+/* Estrellas cerca del borde izquierdo o derecho: el nombre crece hacia el centro del cielo. */
+.cielo-estrella[data-lado="inicio"] :is(.cielo-nombre, .cielo-abrir) { transform: translateX(-12px); }
+.cielo-estrella[data-lado="fin"] :is(.cielo-nombre, .cielo-abrir) { left: auto; right: 50%; transform: translateX(12px); }
 .cielo.ubicando { cursor: crosshair; }
 .cielo-panel {
   position: absolute;
@@ -1365,24 +1388,64 @@ img { display: block; max-width: 100%; }
   scrollbar-width: none;
 }
 #d-explorar-altar .vitrina::-webkit-scrollbar { display: none; }
-#d-explorar-altar .explorar-pieza-detalle {
-  display: grid;
-  gap: .65rem;
-  width: min(100%, 42rem);
-  max-width: 42rem;
-  line-height: 1.5;
-  text-align: center;
-}
-#d-explorar-altar .explorar-pieza-historia {
-  max-width: 42ch;
-  justify-self: center;
-  white-space: pre-line;
+/* Cada recuerdo se alinea arriba: la foto, el nombre y la fecha quedan a la misma altura
+   en todos, aunque uno tenga una historia más larga, y no saltan al deslizar. */
+#d-explorar-altar .explorar-pieza {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1rem;
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
 }
 #d-explorar-altar .pieza {
-  flex-basis: 100%;
+  flex: none;
+  justify-content: flex-start;
+  width: 100%;
   min-height: 0;
   padding: .5rem .5rem 0;
 }
+#d-explorar-altar .explorar-pieza-detalle {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  width: min(100%, 42rem);
+  padding: 0 .5rem;
+  line-height: 1.5;
+  text-align: center;
+}
+/* Justificada a ambos lados, sin cortar palabras con guion. */
+#d-explorar-altar .explorar-pieza-historia {
+  display: block;
+  max-width: 42ch;
+  line-height: 1.5;
+  text-align: justify;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Una historia larga se muestra en cinco líneas hasta que se abre con «Leer más»,
+   así todos los recuerdos ocupan un alto parecido. */
+#d-explorar-altar .explorar-pieza-detalle:not(.abierta) .explorar-pieza-historia {
+  max-height: 7.5em; /* cinco líneas de 1.5 */
+  overflow: hidden;
+}
+#d-explorar-altar .explorar-pieza-mas {
+  padding: .4rem .5rem;
+  border: 0;
+  background: none;
+  color: #6d675f;
+  font: 400 .75rem/1 'PPFraktionMono', monospace;
+  text-decoration: underline;
+  text-decoration-color: #bcbcbc;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+#d-explorar-altar .explorar-pieza-mas:hover { color: #302d28; }
+#d-explorar-altar .explorar-pieza-mas[hidden] { display: none; }
 #d-explorar-altar .pieza-visual { width: min(100%, 16rem); aspect-ratio: 4 / 5; }
 #d-explorar-altar .pieza-contenido { max-width: 34ch; }
 #d-explorar-altar .vitrina-vacia { grid-row: 3; margin-top: .5rem; }
@@ -1440,17 +1503,22 @@ img { display: block; max-width: 100%; }
   background: transparent;
 }
 .mensaje-hijo-formulario .campo > span { display: none; }
-.mensaje-hijo-formulario .campo textarea {
-  height: clamp(6.8rem, 10vw, 11rem);
-  min-height: 0;
+.mensaje-hijo-formulario .campo textarea,
+.mensaje-hijo-formulario .campo input {
   padding: .9rem 1rem;
   border-color: #bdbdbd;
   background: #fafafa;
   color: #777;
   font: 400 clamp(.48rem, .78vw, .7rem)/1.5 'PPFraktionMono', monospace;
+}
+.mensaje-hijo-formulario .campo textarea {
+  height: clamp(6.8rem, 10vw, 11rem);
+  min-height: 0;
   resize: none;
 }
-.mensaje-hijo-formulario .campo textarea::placeholder { color: #777; opacity: 1; }
+.mensaje-hijo-formulario .campo input { padding-block: .6rem; }
+.mensaje-hijo-formulario .campo textarea::placeholder,
+.mensaje-hijo-formulario .campo input::placeholder { color: #777; opacity: 1; }
 .mensaje-hijo-formulario .btn {
   justify-self: center;
   width: auto;
@@ -1483,7 +1551,7 @@ img { display: block; max-width: 100%; }
   min-width: 0;
   justify-items: center;
   align-content: start;
-  gap: .5rem;
+  gap: .75rem;
   scroll-snap-align: start;
 }
 .mensajes-hijo-desliza {
@@ -1493,29 +1561,43 @@ img { display: block; max-width: 100%; }
   letter-spacing: .06em;
   text-align: center;
 }
+/* Cada mensaje es un recuadro de texto simple, con el mismo borde y ancho que el campo
+   donde se escribe, así el texto crece sin salirse del recuadro. */
 .mensaje-hijo-panel {
   display: grid;
-  align-content: center;
-  gap: 1rem;
+  gap: .9rem;
+  width: min(84%, 60rem);
   min-width: 0;
-  min-height: 0;
-  aspect-ratio: 1.52;
-  padding: 1.75rem clamp(1.75rem, 9.5vw, 3rem);
-  background-color: transparent;
-  background-image: url("files/web_disen%CC%83oMesa%20de%20trabajo%2018panelesnuevos.svg");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 100% auto;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #bdbdbd;
+  background: #fdfef0;
   color: #302d28;
-  text-align: center;
+  text-align: left;
 }
-.mensajes-hijo-lista .mensaje-hijo-panel {
-  width: min(83%, 35rem);
-  justify-self: center;
-  align-self: center;
+/* Un mensaje muy largo se lee dentro del recuadro, sin estirar todo el carrusel. */
+.mensaje-hijo-contenido {
+  max-height: min(20rem, 50vh);
+  margin: 0;
+  overflow-y: auto;
+  font-family: var(--texto-corrido);
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.mensaje-hijo-contenido { margin: 0; font-family: var(--texto-corrido); font-size: clamp(.85rem, 3.8vw, 1rem); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
-.mensaje-hijo-fecha { justify-self: center; font-size: .72rem; letter-spacing: .08em; color: #6d675f; }
+.mensaje-hijo-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  padding-top: .75rem;
+  border-top: 1px solid #e2e2e2;
+  font: 400 .72rem/1.3 'PPFraktionMono', monospace;
+  letter-spacing: .06em;
+}
+.mensaje-hijo-remitente { min-width: 0; margin: 0; color: #302d28; font: inherit; overflow-wrap: anywhere; }
+.mensaje-hijo-fecha { color: #6d675f; }
 .mensaje-hijo-eliminar {
   min-height: 2rem;
   padding: .35rem .75rem;
@@ -2065,7 +2147,9 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   #d-explorar-altar .archivo-titulo { grid-column: 1; grid-row: 1; font-size: clamp(1.3rem, 6vw, 1.8rem); }
   #d-explorar-altar .vitrina { grid-row: 2; }
   #d-explorar-altar .vitrina-vacia { grid-row: 3; }
+  #d-explorar-altar .explorar-pieza { gap: .75rem; }
   #d-explorar-altar .pieza { gap: .75rem; padding: .5rem .25rem 0; }
+  #d-explorar-altar .explorar-pieza-mas { min-height: 2.75rem; padding-inline: 1rem; }
   #perfiles {
     justify-content: center;
     justify-items: center;
@@ -2132,49 +2216,62 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
     gap: 2.875rem;
   }
   .mensajes-hijo-lista { width: 100%; }
-  .mensajes-hijo-lista .mensaje-hijo-panel {
-    width: min(83%, 22.25rem);
-    min-height: auto;
-    aspect-ratio: 1.52;
-    justify-self: center;
-    align-self: center;
-    gap: .5rem;
-    padding: 1.75rem clamp(1.75rem, 9.5vw, 3rem);
-    background-size: 100% auto;
-    background-color: transparent;
+  .mensaje-hijo-panel {
+    width: 100%;
+    gap: .75rem;
+    padding: .9rem 1rem;
   }
+  /* El campo y los recuadros de mensajes usan el mismo ancho, así quedan alineados. */
   .mensaje-hijo-formulario {
-    width: calc(100% - 2px);
-    margin-left: -4px;
+    width: 100%;
+    margin: 0;
     gap: 1.25rem;
     padding: 0;
     border: 0;
     background: transparent;
   }
   .mensaje-hijo-formulario .campo > span { display: none; }
-  .mensaje-hijo-formulario .campo textarea {
-    height: 6.8rem;
-    min-height: 6.8rem;
+  /* Lo que se escribe se ve como quedará publicado en el recuadro. Con 16 px el celular
+     no acerca la pantalla al tocar el campo. */
+  .mensaje-hijo-formulario .campo textarea,
+  .mensaje-hijo-formulario .campo input {
     padding: .9rem 1rem;
     border-color: #bdbdbd;
     background: #fafafa;
-    color: #777;
-    font: 400 .48rem/1.5 'PPFraktionMono', monospace;
+    color: #302d28;
+    font: 400 1rem/1.45 var(--texto-corrido);
+  }
+  .mensaje-hijo-formulario .campo textarea {
+    height: 8rem;
+    min-height: 8rem;
     resize: none;
   }
-  .mensaje-hijo-formulario .campo textarea::placeholder { color: #777; opacity: 1; }
-  .mensajes-hijo-lista .mensaje-hijo-contenido { font-size: clamp(.85rem, 3.8vw, 1rem); line-height: 1.35; }
+  .mensaje-hijo-formulario .campo input { height: 2.75rem; padding-block: 0; }
+  .mensaje-hijo-formulario .campo textarea::placeholder,
+  .mensaje-hijo-formulario .campo input::placeholder {
+    color: #777;
+    opacity: 1;
+    font: 400 .72rem/1.5 'PPFraktionMono', monospace;
+  }
+  .mensaje-hijo-contenido { max-height: 13rem; font-size: .92rem; line-height: 1.45; }
+  /* En celular los botones miden 44 px de alto: el mínimo cómodo para tocar con el dedo. */
   .mensaje-hijo-formulario .btn {
     justify-self: center;
     width: auto;
-    min-width: 9.3125rem;
-    height: 1.6875rem;
+    min-width: 11rem;
+    height: 2.75rem;
     min-height: 0;
-    padding: .2rem 1rem;
+    padding: .2rem 1.25rem;
     border: 0.5px solid #666666;
     background: #b7dff5;
     color: #1d2730;
-    font: 400 .8rem/1 'PPFraktionMono', monospace;
+    font: 400 .88rem/1 'PPFraktionMono', monospace;
+  }
+  .mensaje-hijo-eliminar {
+    min-width: 11rem;
+    min-height: 2.75rem;
+    padding: .5rem 1.25rem;
+    font-size: .8rem;
   }
   .mensaje-hijo-estado { min-height: 0; text-align: center; }
   .mensaje-hijo-estado:empty { display: none; }

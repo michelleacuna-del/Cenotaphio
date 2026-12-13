@@ -13,6 +13,11 @@ create table if not exists public.altar_messages (
   created_at timestamptz not null default now()
 );
 
+-- Firma opcional de quien escribe. Sin firma, la página muestra «Anónimo».
+alter table public.altar_messages
+  add column if not exists author_name text
+  check (author_name is null or char_length(author_name) between 1 and 60);
+
 create index if not exists altar_messages_altar_created_at_idx
   on public.altar_messages (altar_owner_id, altar_id, created_at);
 
@@ -228,10 +233,14 @@ $$;
 revoke all on function public.is_public_altar_video(text) from public, anon, authenticated;
 grant execute on function public.is_public_altar_video(text) to anon, authenticated;
 
+-- Se borra antes de crearla porque la columna «autor» cambia lo que devuelve.
+drop function if exists public.get_public_altar_messages(uuid, text);
+
 create or replace function public.get_public_altar_messages(p_owner_id uuid, p_altar_id text)
 returns table (
   id uuid,
   texto text,
+  autor text,
   fecha timestamptz,
   can_delete boolean
 )
@@ -243,6 +252,7 @@ as $$
   select
     message.id,
     message.message,
+    message.author_name,
     message.created_at,
     coalesce(message.author_id = auth.uid() or p_owner_id = auth.uid(), false)
   from public.altar_messages as message
@@ -255,16 +265,22 @@ $$;
 revoke all on function public.get_public_altar_messages(uuid, text) from public, anon, authenticated;
 grant execute on function public.get_public_altar_messages(uuid, text) to anon, authenticated;
 
+-- La versión anterior, sin firma, se borra para que no queden dos funciones con el mismo nombre.
+drop function if exists public.add_public_altar_message(uuid, text, text);
+
 create or replace function public.add_public_altar_message(
   p_owner_id uuid,
   p_altar_id text,
-  p_text text
+  p_text text,
+  p_author_name text default null
 )
 returns void
 language plpgsql
 security definer
 set search_path = pg_catalog
 as $$
+declare
+  v_author_name text := nullif(btrim(coalesce(p_author_name, '')), '');
 begin
   if auth.uid() is null then
     raise exception 'Inicia sesión para dejar un mensaje.' using errcode = '42501';
@@ -272,17 +288,20 @@ begin
   if char_length(btrim(coalesce(p_text, ''))) not between 1 and 2000 then
     raise exception 'El mensaje debe tener entre 1 y 2000 caracteres.' using errcode = '22023';
   end if;
+  if char_length(v_author_name) > 60 then
+    raise exception 'El nombre debe tener como máximo 60 caracteres.' using errcode = '22023';
+  end if;
   if not public.is_public_altar(p_owner_id, p_altar_id) then
     raise exception 'El altar no está disponible para recibir mensajes.' using errcode = '42501';
   end if;
 
-  insert into public.altar_messages (altar_owner_id, altar_id, author_id, message)
-  values (p_owner_id, p_altar_id, auth.uid(), btrim(p_text));
+  insert into public.altar_messages (altar_owner_id, altar_id, author_id, author_name, message)
+  values (p_owner_id, p_altar_id, auth.uid(), v_author_name, btrim(p_text));
 end;
 $$;
 
-revoke all on function public.add_public_altar_message(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.add_public_altar_message(uuid, text, text) to authenticated;
+revoke all on function public.add_public_altar_message(uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.add_public_altar_message(uuid, text, text, text) to authenticated;
 
 create or replace function public.delete_public_altar_message(
   p_owner_id uuid,

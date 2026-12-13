@@ -541,10 +541,18 @@ function pintarCielo() {
     estrella.dataset.ownerId = altar.owner_id;
     estrella.setAttribute('aria-label', `Altar de ${altar.nombre}`);
     estrella.setAttribute('aria-pressed', String(claveAltar(altar.owner_id, altar.id) === altarSeleccionado));
+    // Cerca de los bordes, el nombre se corre hacia adentro para que no quede cortado.
+    if (altar.x < 20) estrella.dataset.lado = 'inicio';
+    else if (altar.x > 80) estrella.dataset.lado = 'fin';
     const nombre = document.createElement('span');
     nombre.className = 'cielo-nombre';
     nombre.textContent = altar.nombre;
-    estrella.append(nombre);
+    // Indicación que solo se ve en celulares, tras el primer toque (ver el clic en #cielo).
+    const abrir = document.createElement('span');
+    abrir.className = 'cielo-abrir';
+    abrir.setAttribute('aria-hidden', 'true');
+    abrir.textContent = texto('estrella-abrir');
+    estrella.append(nombre, abrir);
     estrellas.append(estrella);
   }
   cielo.setAttribute('aria-label', altares.length
@@ -661,6 +669,17 @@ function historiaRecuerdo(objeto) {
   return [...new Set([descripcion, historia].filter(Boolean))].join('\n\n');
 }
 
+// Las historias del relicario se ven recortadas a unas líneas: «Leer más» aparece solo
+// cuando el texto no cabe. Se revisa cada vez que cambia su tamaño (al abrir la ventana,
+// al cargar el altar o al girar el celular).
+const observadorHistorias = new ResizeObserver(entradas => {
+  for (const { target } of entradas) {
+    const detalle = target.closest('.explorar-pieza-detalle');
+    if (!detalle || detalle.classList.contains('abierta')) continue;
+    $('.explorar-pieza-mas', detalle).hidden = target.scrollHeight <= target.clientHeight + 1;
+  }
+});
+
 function pintarFichaExplorada(perfil, nombre, aviso, propio) {
   $('#explorar-perfil-nombre').textContent = nombre;
   $('#explorar-perfil-fechas').textContent = perfil
@@ -695,9 +714,10 @@ function pintarFichaExplorada(perfil, nombre, aviso, propio) {
   const vitrina = $('#explorar-vitrina');
   const vacio = $('#explorar-vitrina-vacia');
   archivo.hidden = !perfil;
+  observadorHistorias.disconnect();
   if (perfil) {
     const objetos = ordenados(perfil);
-    vitrina.replaceChildren(...objetos.map(objeto => {
+    vitrina.replaceChildren(...objetos.map((objeto, indice) => {
       const pieza = clon('t-pieza');
       if (propio) {
         pieza.href = rutaObjeto(perfil, objeto);
@@ -710,14 +730,28 @@ function pintarFichaExplorada(perfil, nombre, aviso, propio) {
         nombre: objeto.nombre,
         fecha: fecha(objeto.fecha) || texto('sin-fecha')
       });
-      const detalle = document.createElement('span');
+      // La foto, el nombre y la fecha van en el enlace; la historia queda debajo, fuera de él,
+      // para que el botón «Leer más» no quede dentro de un enlace.
+      const recuerdo = document.createElement('div');
+      recuerdo.className = 'explorar-pieza';
+      const detalle = document.createElement('div');
       detalle.className = 'explorar-pieza-detalle';
       const historiaEl = document.createElement('span');
       historiaEl.className = 'explorar-pieza-historia';
+      historiaEl.id = `explorar-historia-${indice}`;
       historiaEl.textContent = historia || 'Sin historia compartida.';
-      detalle.append(historiaEl);
-      pieza.append(detalle);
-      return pieza;
+      const leerMas = document.createElement('button');
+      leerMas.type = 'button';
+      leerMas.className = 'explorar-pieza-mas';
+      leerMas.dataset.accion = 'leer-historia';
+      leerMas.setAttribute('aria-controls', historiaEl.id);
+      leerMas.setAttribute('aria-expanded', 'false');
+      leerMas.textContent = texto('historia-leer-mas');
+      leerMas.hidden = true;
+      detalle.append(historiaEl, leerMas);
+      observadorHistorias.observe(historiaEl);
+      recuerdo.append(pieza, detalle);
+      return recuerdo;
     }));
     vitrina.hidden = objetos.length === 0;
     vacio.hidden = objetos.length > 0;
@@ -765,6 +799,11 @@ function guardarPuntoCielo(x, y) {
   aviso('El altar quedó ubicado en el cielo.');
 }
 
+// En pantallas táctiles no hay cursor que muestre el nombre de una estrella al pasar sobre ella:
+// el primer toque la enciende y muestra su nombre, y el segundo, sobre la misma, abre su altar.
+let punteroCielo = 'mouse';
+$('#cielo').addEventListener('pointerdown', e => { punteroCielo = e.pointerType; });
+
 $('#cielo').addEventListener('click', e => {
   const areaEstrellas = $('#cielo-estrellas');
   if (altarEnColocacion && areaEstrellas.contains(e.target)) {
@@ -778,8 +817,15 @@ $('#cielo').addEventListener('click', e => {
   if (estrella) {
     const altar = estrella.dataset.altar;
     const ownerId = estrella.dataset.ownerId;
+    // e.detail es 0 cuando se activa con el teclado: en ese caso se abre directamente.
+    const tactil = e.detail > 0 && punteroCielo === 'touch';
+    const yaEncendida = estrella.getAttribute('aria-pressed') === 'true';
+    const soloNombre = tactil && !yaEncendida;
     altarSeleccionado = claveAltar(ownerId, altar);
-    $$('.cielo-estrella', $('#cielo')).forEach(el => el.setAttribute('aria-pressed', String(el === estrella)));
+    $$('.cielo-estrella', $('#cielo')).forEach(el => {
+      el.setAttribute('aria-pressed', String(el === estrella));
+      el.toggleAttribute('data-previa', el === estrella && soloNombre);
+    });
     const local = usuarioActual?.id === ownerId
       ? perfilesVisibles().find(p => p.id === altar)
       : null;
@@ -787,6 +833,7 @@ $('#cielo').addEventListener('click', e => {
     const nombre = local?.nombre || publico?.nombre || 'este altar';
     $('#cielo-seleccion').textContent =
       `Altar de ${nombre} · su ubicación es simbólica y no muestra una dirección.`;
+    if (soloNombre) return;
     mostrarAltarExplorado(altar, ownerId);
     return;
   }
@@ -890,6 +937,7 @@ function pintarPerfil() {
 function configurarFormularioMensajesPublicos() {
   const permiteEnviar = Boolean(altarMensajesActual && clienteSupabase && usuarioActual);
   $('#mensaje-publico-texto').disabled = !permiteEnviar;
+  $('#mensaje-publico-remitente').disabled = !permiteEnviar;
   $('#enviar-mensaje-publico').hidden = !permiteEnviar;
   $('#iniciar-sesion-mensaje').hidden = !altarMensajesActual || !clienteSupabase || !!usuarioActual;
   $('#iniciar-sesion-mensaje').disabled = !altarMensajesActual || !clienteSupabase;
@@ -900,9 +948,11 @@ function pintarMensajesPublicos(mensajes) {
   lista.replaceChildren(...mensajes.map(mensaje => {
     const item = document.createElement('div');
     item.className = 'mensaje-hijo-item';
+    // Quien no firmó aparece como «Anónimo» (también los mensajes anteriores a la firma).
+    const autor = mensaje.autor?.trim() || texto('mensaje-anonimo');
     const panel = document.createElement('article');
     panel.className = 'mensaje-hijo-panel';
-    panel.setAttribute('aria-label', 'Mensaje para esta familia');
+    panel.setAttribute('aria-label', `Mensaje de ${autor}`);
     const contenido = document.createElement('p');
     contenido.className = 'mensaje-hijo-contenido';
     contenido.textContent = mensaje.texto;
@@ -913,7 +963,13 @@ function pintarMensajesPublicos(mensajes) {
       dateStyle: 'long',
       timeZone: 'UTC'
     }).format(new Date(mensaje.fecha));
-    panel.append(contenido, fechaMensaje);
+    const remitente = document.createElement('p');
+    remitente.className = 'mensaje-hijo-remitente';
+    remitente.textContent = autor;
+    const pie = document.createElement('footer');
+    pie.className = 'mensaje-hijo-pie';
+    pie.append(remitente, fechaMensaje);
+    panel.append(contenido, pie);
     item.append(panel);
     if (mensaje.can_delete) {
       const botonEliminar = document.createElement('button');
@@ -949,6 +1005,7 @@ async function cargarMensajesPublicos(altar) {
     if (!Array.isArray(data)) throw new Error('El servicio devolvió un formato de mensajes no válido.');
     const mensajes = data.filter(mensaje => mensaje && typeof mensaje.id === 'string'
       && typeof mensaje.texto === 'string' && typeof mensaje.fecha === 'string'
+      && (mensaje.autor == null || typeof mensaje.autor === 'string')
       && Number.isFinite(Date.parse(mensaje.fecha)) && typeof mensaje.can_delete === 'boolean');
     pintarMensajesPublicos(mensajes);
     estadoMensaje.textContent = '';
@@ -1314,8 +1371,10 @@ $('#form-mensaje-publico').addEventListener('submit', async e => {
   e.preventDefault();
   const formulario = e.currentTarget;
   const campo = formulario.elements.mensaje;
+  const campoRemitente = formulario.elements.remitente;
   const estadoMensaje = $('#mensaje-publico-estado');
   const contenido = campo.value.trim();
+  const remitente = campoRemitente.value.trim();
   campo.setCustomValidity(contenido ? '' : 'Escribe un mensaje antes de enviarlo.');
   if (!formulario.reportValidity()) return;
   if (!altarMensajesActual || !usuarioActual || !clienteSupabase) {
@@ -1327,16 +1386,19 @@ $('#form-mensaje-publico').addEventListener('submit', async e => {
   const boton = formulario.querySelector('button[type="submit"]');
   boton.disabled = true;
   campo.disabled = true;
+  campoRemitente.disabled = true;
   estadoMensaje.textContent = 'Publicando tu mensaje…';
   try {
     const { error } = await clienteSupabase.rpc('add_public_altar_message', {
       p_owner_id: altar.ownerId,
       p_altar_id: altar.altarId,
-      p_text: contenido
+      p_text: contenido,
+      p_author_name: remitente || null
     });
     if (error) throw error;
     if (altarMensajesActual !== altar) return;
-    formulario.reset();
+    // Solo se vacía el mensaje: la firma queda escrita para el próximo.
+    campo.value = '';
     estadoMensaje.textContent = 'Tu mensaje quedó publicado.';
     await cargarMensajesPublicos(altar);
     // Los mensajes van del más antiguo al más nuevo: se desliza hasta el recién publicado.
@@ -1350,6 +1412,7 @@ $('#form-mensaje-publico').addEventListener('submit', async e => {
   } finally {
     boton.disabled = false;
     campo.disabled = !usuarioActual;
+    campoRemitente.disabled = !usuarioActual;
   }
 });
 
@@ -1388,6 +1451,11 @@ const acciones = {
         if (!errorRespaldo && o.video) await borrarVideosGuardados([o.video]);
       }).finally(() => ir('#/perfil/' + p.id));
     });
+  },
+  'leer-historia': el => {
+    const abierta = el.closest('.explorar-pieza-detalle').classList.toggle('abierta');
+    el.setAttribute('aria-expanded', String(abierta));
+    el.textContent = texto(abierta ? 'historia-leer-menos' : 'historia-leer-mas');
   },
   'eliminar-mensaje-publico': el => {
     confirmar('borrar-mensaje', {}, () => {
