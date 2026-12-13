@@ -34,6 +34,9 @@
   --line: #d8cfc1;
   --accent: #a3804a;
   --accent-soft: #ece2cf;
+  /* Línea café que marca los enlaces de navegación (menú y migas). Va aparte de --accent
+     porque cada vista cambia --accent y este subrayado debe verse igual en todas. */
+  --subrayado: #a3804a;
   --hilo: #b08a52;
   --grave: #7d3d35;
   --mota: 163, 128, 74;
@@ -121,7 +124,8 @@ h2, h3 { font-family: 'FlorDeRuinaSemilla', Georgia, serif; font-weight: 400; li
 h1 { font-family: 'FlorDeRuinaSemilla', Georgia, serif; font-weight: 400; font-size: clamp(2.6rem, 6vw, 4.5rem); }
 h2 { font-size: clamp(1.9rem, 3.5vw, 2.6rem); }
 p { margin: 0 0 1em; font-family: var(--texto-corrido); }
-a { color: inherit; }
+/* Todo enlace subrayado usa la misma línea café de 1 px que el menú y las migas. */
+a { color: inherit; text-decoration-color: var(--subrayado); text-decoration-thickness: 1px; }
 img { display: block; max-width: 100%; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 [hidden] { display: none !important; }
@@ -187,7 +191,7 @@ img { display: block; max-width: 100%; }
   position: absolute;
   left: 0; right: 0; bottom: -2px;
   height: 1px;
-  background: var(--accent);
+  background: var(--subrayado);
 }
 .btn-icono {
   width: 40px;
@@ -215,6 +219,10 @@ img { display: block; max-width: 100%; }
   outline: none;
 }
 #vista:has(> [data-vista="inicio"]:not([hidden])) { padding-bottom: 0; }
+/* El detalle de un recuerdo usa un poco más de ancho para que la foto luzca más grande, y la
+   página del altar usa el mismo, así las migas no saltan al pasar de una a otra. */
+#vista:has(> [data-vista="perfil"]:not([hidden])),
+#vista:has(> [data-vista="objeto"]:not([hidden])) { max-width: 1320px; }
 #vista:has(> [data-vista="coleccion"]:not([hidden])) {
   display: flex;
   flex-direction: column;
@@ -326,7 +334,8 @@ img { display: block; max-width: 100%; }
   line-height: 1;
   letter-spacing: normal;
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--subrayado);
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 #recuperar-clave:hover, #seguir-explorando:hover { background: none; color: var(--ink); }
@@ -637,7 +646,8 @@ img { display: block; max-width: 100%; }
 /* ---------- Colección ---------- */
 .encabezado { max-width: 46rem; padding: 2.5rem 0 3rem; }
 .encabezado p { font-size: 1.08rem; color: var(--ink-soft); }
-.encabezado h1 { margin-bottom: 1.25rem; }
+/* Títulos de dos líneas sin un renglón vacío entre ellas, y cerca de su antetítulo. */
+.encabezado h1 { margin: 0 0 1.25rem; line-height: 1.05; }
 
 /* ---------- Explorar: el cielo compartido (vive en Inicio) ---------- */
 .cielo-explorar {
@@ -755,6 +765,10 @@ img { display: block; max-width: 100%; }
 }
 .cielo-estrella:hover .cielo-nombre, .cielo-estrella:focus-visible .cielo-nombre,
 .cielo-estrella[aria-pressed="true"] .cielo-nombre { opacity: 1; }
+/* El nombre y la indicación no reciben toques: se extienden bajo la estrella y, aunque estén
+   invisibles, le quitarían el toque a una estrella vecina. Para abrir se toca la estrella. */
+.cielo-nombre, .cielo-abrir { pointer-events: none; }
+.cielo-estrella:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
 /* En celular, tras el primer toque: indica que un segundo toque abre el altar. */
 .cielo-abrir {
   position: absolute;
@@ -1199,17 +1213,32 @@ img { display: block; max-width: 100%; }
 .frase::after { content: '”'; }
 
 /* ---------- Perfil ---------- */
+/* Migas: el mismo estilo en todas las páginas que las tienen (mayúsculas mono y negras).
+   Cada página solo ajusta el espacio que dejan debajo. */
 .migas {
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem;
+  gap: .75rem;
   padding: 1rem 0 2.25rem;
-  font-size: .85rem;
-  color: var(--ink-soft);
+  color: var(--ink);
+  font-family: 'PPFraktionMono', monospace;
+  font-size: clamp(.8rem, 1.2vw, 1rem);
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
-.migas a { text-decoration: none; transition: color .4s; }
-.migas a:hover { color: var(--ink); }
-.migas [aria-current] { color: var(--ink); }
+/* Al pasar el cursor, la misma línea café del menú: 1 px, a la misma distancia del texto
+   (el menú la pone 2 px bajo su relleno de .25rem). */
+.migas a { position: relative; color: var(--ink); text-decoration: none; }
+.migas a::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: calc(-.25rem - 2px);
+  height: 1px;
+  background: var(--subrayado);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.migas a:hover::after, .migas a:focus-visible::after { opacity: 1; }
 
 .perfil-cabecera {
   display: grid;
@@ -1440,7 +1469,8 @@ img { display: block; max-width: 100%; }
   color: #6d675f;
   font: 400 .75rem/1 'PPFraktionMono', monospace;
   text-decoration: underline;
-  text-decoration-color: #bcbcbc;
+  text-decoration-color: var(--subrayado);
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
   cursor: pointer;
 }
@@ -1797,9 +1827,88 @@ img { display: block; max-width: 100%; }
 .pieza-nombre { font-family: var(--serif); font-size: clamp(.85rem, 1.3vw, 1.2rem); line-height: 1.15; }
 .pieza-fecha { font-size: .68rem; color: var(--ink-soft); }
 
-/* ---------- Objeto ---------- */
-.objeto { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: clamp(2rem, 6vw, 5rem); }
-.objeto-escena { position: sticky; top: calc(var(--alto-barra, 88px) + 2rem); display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+/* ---------- Objeto: el detalle de un recuerdo en Mi altar ---------- */
+/* (El relicario del cielo no usa estas reglas: tiene las suyas en #d-explorar-altar.) */
+[data-vista="objeto"] .migas { padding-bottom: clamp(1.25rem, 4vh, 3rem); }
+/* La ficha toma el alto que deja libre la ventana (descontando la barra, las migas y los
+   botones de abajo), así se ve completa en un computador sin desplazarse. En pantallas
+   altas conserva la forma alargada y en las bajas se acorta. */
+.objeto {
+  --alto-ficha: clamp(26rem, calc(100vh - var(--alto-barra, 88px) - 11.5rem), 47.5rem);
+  --alto-botones: 3.4rem; /* la fila de botones bajo la ficha, con su margen */
+  display: grid;
+  /* La ficha tiene un ancho acotado y la foto se queda con todo el resto. */
+  grid-template-columns: minmax(0, 1fr) clamp(24rem, 36vw, 29.5rem);
+  align-items: start;
+  gap: clamp(2rem, 4.5vw, 4rem);
+}
+/* La foto se centra en el mismo alto que la ficha. Si una historia larga estira la ficha,
+   la foto queda arriba y acompaña la lectura al bajar. */
+.objeto-escena {
+  position: sticky;
+  top: calc(var(--alto-barra, 88px) + 1.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: calc(var(--alto-ficha) + var(--alto-botones));
+}
+/* La foto ocupa todo el ancho de su columna con su forma original. */
+.objeto .pedestal.con-foto { width: 100%; aspect-ratio: auto; background: transparent; box-shadow: none; }
+/* Puede ser tan alta como la ficha y sus botones, menos las flechas de abajo. */
+.objeto .pedestal.con-foto img { height: auto; max-height: calc(var(--alto-ficha) + var(--alto-botones) - 4rem); }
+.objeto .pedestal:not(.con-foto, .con-video) { width: min(100%, 450px, var(--alto-ficha) - 4.5rem); }
+/* Ficha celeste con una tachuela blanca en cada esquina. */
+.objeto-ficha {
+  --tachuela: 1.6rem;
+  --borde-tachuela: 2rem;
+  --aire-tachuela: clamp(1rem, 2vw, 1.5rem);
+  /* El texto nunca se acerca a las tachuelas: el margen de los lados y el de abajo parten
+     donde terminan (su distancia al borde más su tamaño) y suman un poco de aire. Arriba
+     basta menos, porque el título va centrado entre las dos tachuelas. */
+  --resguardo: calc(var(--borde-tachuela) + var(--tachuela) + var(--aire-tachuela));
+  --tachuela-forma: radial-gradient(circle closest-side, #fff 92%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-height: var(--alto-ficha);
+  padding:
+    clamp(3.5rem, 9vh, 5.75rem)
+    var(--resguardo)
+    max(var(--resguardo), clamp(3rem, 8vh, 5rem));
+  background:
+    var(--tachuela-forma) left var(--borde-tachuela) top var(--borde-tachuela) / var(--tachuela) var(--tachuela) no-repeat,
+    var(--tachuela-forma) right var(--borde-tachuela) top var(--borde-tachuela) / var(--tachuela) var(--tachuela) no-repeat,
+    var(--tachuela-forma) left var(--borde-tachuela) bottom var(--borde-tachuela) / var(--tachuela) var(--tachuela) no-repeat,
+    var(--tachuela-forma) right var(--borde-tachuela) bottom var(--borde-tachuela) / var(--tachuela) var(--tachuela) no-repeat,
+    #78c5e4;
+  color: #fff;
+}
+.objeto-ficha-cabeza {
+  display: grid;
+  justify-items: center;
+  gap: .6rem;
+  padding-bottom: clamp(1.1rem, 3vh, 2.1rem);
+  border-bottom: 1px solid rgba(255, 255, 255, .35);
+  text-align: center;
+}
+.objeto-ficha h1 { margin: 0; color: #fff; font-size: clamp(1.9rem, 3vw, 2.6rem); line-height: 1.05; overflow-wrap: anywhere; }
+.objeto-fecha { margin: 0; font-family: var(--sans); font-size: clamp(.95rem, 1.35vw, 1.15rem); line-height: 1.2; }
+.objeto-ficha-etiqueta {
+  margin: clamp(1.5rem, 4vh, 2.9rem) 0 0;
+  color: #fff;
+  font: 400 .82rem/1.2 'PPFraktionMono', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.objeto-ficha .historia {
+  margin: clamp(1rem, 2.5vh, 1.5rem) 0 0;
+  font-family: var(--sans);
+  font-size: .95rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.objeto-texto .acciones { justify-content: center; margin-top: 1.5rem; }
 .pedestal {
   position: relative;
   display: grid;
@@ -1828,26 +1937,7 @@ img { display: block; max-width: 100%; }
 .pedestal.con-video::before { display: none; }
 .pedestal video { width: 100%; height: 100%; object-fit: contain; }
 .objeto-nav { display: flex; align-items: center; gap: 1.25rem; font-size: .85rem; letter-spacing: .08em; color: var(--ink-soft); }
-.objeto-texto h1 { font-size: clamp(2.5rem, 5vw, 3.7rem); margin-bottom: 1.75rem; }
-.datos {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  margin: 0 0 2rem;
-  padding: 1.1rem 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.datos dt, .subtitulo {
-  font-size: .7rem;
-  font-weight: 400;
-  letter-spacing: .24em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-.datos dd { margin: .25rem 0 0; font-family: var(--serif); font-size: 1.25rem; line-height: 1.3; }
 .descripcion { font-family: var(--texto-corrido); font-size: clamp(1.4rem, 2.4vw, 1.65rem); font-style: italic; line-height: 1.45; }
-.subtitulo { margin: 2.5rem 0 .9rem; font-family: var(--sans); }
 .historia { white-space: pre-line; }
 
 /* ---------- Iconos ---------- */
@@ -2096,7 +2186,17 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .perfil-cabecera .acciones { justify-content: flex-start; }
   .bio { margin-inline: 0; }
   .objeto { grid-template-columns: 1fr; }
-  .objeto-escena { position: static; }
+  /* En pantallas angostas la ficha crece con su texto, sin el alto de la ventana. */
+  .objeto-ficha {
+    --tachuela: 1.1rem;
+    --borde-tachuela: 1rem;
+    --aire-tachuela: .9rem;
+    min-height: 0;
+    padding: calc(var(--resguardo) + .5rem) var(--resguardo);
+  }
+  .objeto-escena { position: static; min-height: 0; }
+  .objeto .pedestal.con-foto img { max-height: 70vh; }
+  .objeto .pedestal:not(.con-foto, .con-video) { width: min(100%, 450px); }
 }
 @media (min-width: 861px) {
   [data-vista="perfil"] .perfil-cabecera .bio {
@@ -2165,11 +2265,10 @@ dialog.modal::backdrop { background: rgba(18, 14, 10, .4); backdrop-filter: blur
   .migas {
     gap: .4rem;
     padding: .5rem 0 1.25rem;
-    font-family: 'PPFraktionMono', monospace;
     font-size: .68rem;
     letter-spacing: .04em;
-    text-transform: uppercase;
   }
+  [data-vista="objeto"] .migas { padding-bottom: 1.5rem; }
   .perfil-cabecera {
     grid-template-columns: minmax(100px, 34%) minmax(0, 1fr);
     align-items: start;

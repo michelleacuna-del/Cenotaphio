@@ -297,7 +297,7 @@
     <!-- ================= 5. DETALLE DEL PERFIL ================= -->
     <section data-vista="perfil" hidden>
       <nav class="migas" aria-label="Ruta">
-        <a href="#/coleccion">Colección</a><span aria-hidden="true">/</span><span aria-current="page" data-campo="nombre"></span>
+        <a href="#/coleccion">Mi altar</a><span aria-hidden="true">/</span><span aria-current="page" data-campo="nombre"></span>
       </nav>
 
       <section class="perfil-cabecera">
@@ -340,7 +340,7 @@
     <!-- ================= 4. DETALLE DEL OBJETO ================= -->
     <section data-vista="objeto" hidden>
       <nav class="migas" aria-label="Ruta">
-        <a href="#/coleccion">Colección</a><span aria-hidden="true">/</span>
+        <a href="#/coleccion">Mi altar</a><span aria-hidden="true">/</span>
         <a id="enlace-perfil" data-campo="perfil"></a><span aria-hidden="true">/</span>
         <span aria-current="page" data-campo="nombre"></span>
       </nav>
@@ -356,13 +356,15 @@
         </div>
 
         <div class="objeto-texto">
-          <p class="antetitulo">recuerdo de <span data-campo="perfil"></span></p>
-          <h1 data-campo="nombre"></h1>
-          <dl class="datos">
-            <div><dt>Fecha</dt><dd data-campo="fecha"></dd></div>
-          </dl>
-          <h2 class="subtitulo">Su historia</h2>
-          <p class="historia" data-campo="historia"></p>
+          <!-- Ficha celeste con tachuelas: nombre y fecha arriba, la descripción debajo de la línea. -->
+          <div class="objeto-ficha">
+            <header class="objeto-ficha-cabeza">
+              <h1 data-campo="nombre"></h1>
+              <p class="objeto-fecha" data-campo="fecha"></p>
+            </header>
+            <h2 class="objeto-ficha-etiqueta">Su historia</h2>
+            <p class="historia" data-campo="historia"></p>
+          </div>
 
           <div class="acciones">
             <button class="btn btn-suave" type="button" data-accion="editar-objeto">Editar</button>
@@ -377,7 +379,7 @@
       <section class="encabezado">
         <p class="antetitulo">Cenotaphio</p>
         <h1>Políticas de privacidad</h1>
-        <p>Esta información describe qué datos puede guardar Cenotaphio y cómo se usan en la aplicación.</p>
+        <p>Esta página explica qué datos guarda Cenotaphio, quién puede verlos y qué servicios externos usa.</p>
       </section>
       <div class="pagina-legal">
         <section class="pagina-legal-bloque">
@@ -387,17 +389,27 @@
 
         <section class="pagina-legal-bloque">
           <h2>Cuenta y respaldos</h2>
-          <p>Si creas una cuenta, Supabase administra el registro e inicio de sesión con tu correo electrónico y contraseña. Los respaldos de tus altares se guardan en Supabase asociados a tu cuenta; los videos se conservan en un espacio privado de Supabase Storage. La aplicación no incluye la contraseña dentro de esos respaldos.</p>
+          <p>Si creas una cuenta, Supabase administra el registro y el inicio de sesión con tu correo electrónico y contraseña. Tus altares se respaldan en Supabase asociados a tu cuenta, y los videos se guardan en Supabase Storage, en un espacio al que solo accede tu cuenta, salvo los de los altares que ubiques en el cielo compartido. La contraseña nunca forma parte de esos respaldos.</p>
         </section>
 
         <section class="pagina-legal-bloque">
           <h2>Altares en el cielo compartido</h2>
-          <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, cualquier persona que visite el sitio, con o sin cuenta, puede ver el altar: su nombre, retrato, relación, fechas, textos y los recuerdos del relicario, incluidas sus fotografías y videos. La posición en el cielo es simbólica; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
+          <p>Un altar solo aparece en el cielo compartido de la página de inicio (la sección «Explorar») cuando eliges y guardas un punto simbólico para él. Al guardar el punto, cualquier persona que visite el sitio, con o sin cuenta, puede ver el altar: su nombre, retrato, relación, fechas, textos y los recuerdos del relicario, incluidas sus fotografías y videos. Tu correo no se muestra. La posición en el cielo es simbólica; no es una dirección real. Los altares que estaban marcados como privados anteriormente siguen ocultos hasta que vuelvas a guardar un punto.</p>
         </section>
 
         <section class="pagina-legal-bloque">
-          <h2>Almacenamiento y servicios externos</h2>
-          <p>El navegador puede conservar preferencias de visualización y datos antiguos de altares. La importación de esos datos a una cuenta requiere tu confirmación. La aplicación usa Supabase para la cuenta y los respaldos, y Google Fonts para cargar algunas tipografías.</p>
+          <h2>Mensajes en los altares</h2>
+          <p>Los mensajes que se dejan en los altares del cielo compartido son públicos: cualquier visitante puede leerlos. Para escribir uno hay que iniciar sesión. Junto a cada mensaje se muestran su fecha y la firma que elijas escribir; si no firmas, aparece como «Anónimo». Tu correo no se muestra, pero el mensaje queda guardado en Supabase asociado a tu cuenta. Pueden eliminarlo quien lo escribió y la persona dueña del altar.</p>
+        </section>
+
+        <section class="pagina-legal-bloque">
+          <h2>Datos en tu navegador</h2>
+          <p>Este navegador guarda tu sesión iniciada, para que no tengas que entrar cada vez. Si usaste la versión anterior de Cenotaphio, aquí también pueden quedar los altares que guardaste entonces: solo se copian a tu cuenta si lo confirmas, y el navegador recuerda si ya los importaste.</p>
+        </section>
+
+        <section class="pagina-legal-bloque">
+          <h2>Servicios externos</h2>
+          <p>Cenotaphio usa Supabase para las cuentas, los respaldos, los videos y los mensajes. El sitio se publica en GitHub Pages, y la biblioteca que conecta con Supabase se descarga desde jsDelivr. Como ocurre con cualquier sitio web, estos servicios reciben datos técnicos de la conexión, como tu dirección IP. Las tipografías se cargan desde el propio sitio.</p>
         </section>
 
         <section class="pagina-legal-bloque">

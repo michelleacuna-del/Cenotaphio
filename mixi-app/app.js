@@ -501,19 +501,91 @@ function trazarConstelacion(svg, altares) {
     const desde = puntos[i], hasta = puntos[j];
     const linea = document.createElementNS(espacioSvg, 'line');
     linea.classList.add('cielo-conexion');
-    linea.setAttribute('x1', desde.x);
-    linea.setAttribute('y1', desde.y);
+    linea.style.visibility = 'hidden';
     svg.append(linea);
-    // La línea crece desde la estrella que ya estaba unida hacia la nueva.
+    // La línea crece desde la estrella que ya estaba unida hacia la nueva. Sus extremos los pone
+    // ubicarEstrellas, en el lugar donde cada estrella se muestra.
     lineasUniones.push({
       linea,
-      x1: Number(desde.x), y1: Number(desde.y), x2: Number(hasta.x), y2: Number(hasta.y),
+      desde: claveAltar(desde.owner_id, desde.id), hasta: claveAltar(hasta.owner_id, hasta.id),
+      x1: 0, y1: 0, x2: 0, y2: 0,
       clave: [`${desde.x},${desde.y}`, `${hasta.x},${hasta.y}`].sort().join('|')
     });
     conectados.add(j);
   }
+}
+
+// Cada estrella se guarda en % del cielo, y el cielo de un celular es alto y angosto, mientras que
+// el de un computador es ancho y bajo: dos estrellas bien separadas en una pantalla pueden quedar
+// encimadas en la otra. Al mostrarlas, las que quedan a menos de SEPARACION_ESTRELLAS píxeles se
+// apartan lo justo para que se pueda tocar cada una; el punto guardado no cambia. Se reacomodan
+// cada vez que el cielo cambia de tamaño (ver el ResizeObserver de más abajo).
+const SEPARACION_ESTRELLAS = 44;
+let estrellasPintadas = []; // { clave, estrella, x, y }: el botón de cada altar y su punto guardado
+
+function separarEstrellas(puntos, ancho, alto) {
+  const enPantalla = puntos.map(p => ({ ...p, x: p.x / 100 * ancho, y: p.y / 100 * alto }))
+    .sort((a, b) => a.clave.localeCompare(b.clave)); // el mismo orden da el mismo resultado
+  // Mismos márgenes que al elegir un punto (ver el clic en #cielo).
+  const xMin = .04 * ancho, xMax = .96 * ancho, yMin = .08 * alto, yMax = .92 * alto;
+  for (let vuelta = 0; vuelta < 120; vuelta++) {
+    let encimadas = false;
+    for (let i = 0; i < enPantalla.length; i++) {
+      for (let j = i + 1; j < enPantalla.length; j++) {
+        const a = enPantalla[i], b = enPantalla[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dx) >= SEPARACION_ESTRELLAS || Math.abs(dy) >= SEPARACION_ESTRELLAS) continue;
+        let distancia = Math.hypot(dx, dy);
+        if (distancia >= SEPARACION_ESTRELLAS - .5) continue;
+        encimadas = true;
+        if (distancia < .01) { // en el mismo punto: se apartan en una dirección fija
+          dx = Math.cos(j * 2.4);
+          dy = Math.sin(j * 2.4);
+          distancia = 1;
+        }
+        const empuje = (SEPARACION_ESTRELLAS - distancia) / 2 / distancia;
+        a.x -= dx * empuje; a.y -= dy * empuje;
+        b.x += dx * empuje; b.y += dy * empuje;
+      }
+    }
+    for (const p of enPantalla) {
+      p.x = Math.min(xMax, Math.max(xMin, p.x));
+      p.y = Math.min(yMax, Math.max(yMin, p.y));
+    }
+    if (!encimadas) break;
+  }
+  return new Map(enPantalla.map(p => [p.clave, { x: p.x / ancho * 100, y: p.y / alto * 100 }]));
+}
+
+function ubicarEstrellas() {
+  const area = $('#cielo-estrellas');
+  const ancho = area.clientWidth, alto = area.clientHeight;
+  // Con el cielo oculto no hay tamaño que medir: se usan los puntos guardados.
+  const lugares = ancho && alto
+    ? separarEstrellas(estrellasPintadas, ancho, alto)
+    : new Map(estrellasPintadas.map(p => [p.clave, { x: p.x, y: p.y }]));
+  for (const { clave, estrella } of estrellasPintadas) {
+    const { x, y } = lugares.get(clave);
+    estrella.style.left = `${+x.toFixed(3)}%`;
+    estrella.style.top = `${+y.toFixed(3)}%`;
+    // Cerca de los bordes, el nombre se corre hacia adentro para que no quede cortado.
+    if (x < 20) estrella.dataset.lado = 'inicio';
+    else if (x > 80) estrella.dataset.lado = 'fin';
+    else delete estrella.dataset.lado;
+  }
+  for (const union of lineasUniones) {
+    ({ x: union.x1, y: union.y1 } = lugares.get(union.desde));
+    ({ x: union.x2, y: union.y2 } = lugares.get(union.hasta));
+    union.linea.setAttribute('x1', union.x1);
+    union.linea.setAttribute('y1', union.y1);
+  }
   avanzarUniones(performance.now());
 }
+
+new ResizeObserver(() => {
+  const area = $('#cielo-estrellas');
+  if (area.clientWidth && area.clientHeight) ubicarEstrellas();
+}).observe($('#cielo-estrellas'));
 
 new IntersectionObserver(([entrada]) => {
   cieloALaVista = entrada.isIntersecting;
@@ -531,19 +603,15 @@ function pintarCielo() {
   conexiones.setAttribute('aria-hidden', 'true');
   trazarConstelacion(conexiones, altares);
   estrellas.append(conexiones);
+  estrellasPintadas = [];
   for (const altar of altares) {
     const estrella = document.createElement('button');
     estrella.type = 'button';
     estrella.className = 'cielo-estrella';
-    estrella.style.left = `${altar.x}%`;
-    estrella.style.top = `${altar.y}%`;
     estrella.dataset.altar = altar.id;
     estrella.dataset.ownerId = altar.owner_id;
     estrella.setAttribute('aria-label', `Altar de ${altar.nombre}`);
     estrella.setAttribute('aria-pressed', String(claveAltar(altar.owner_id, altar.id) === altarSeleccionado));
-    // Cerca de los bordes, el nombre se corre hacia adentro para que no quede cortado.
-    if (altar.x < 20) estrella.dataset.lado = 'inicio';
-    else if (altar.x > 80) estrella.dataset.lado = 'fin';
     const nombre = document.createElement('span');
     nombre.className = 'cielo-nombre';
     nombre.textContent = altar.nombre;
@@ -554,7 +622,11 @@ function pintarCielo() {
     abrir.textContent = texto('estrella-abrir');
     estrella.append(nombre, abrir);
     estrellas.append(estrella);
+    estrellasPintadas.push({
+      clave: claveAltar(altar.owner_id, altar.id), estrella, x: Number(altar.x), y: Number(altar.y)
+    });
   }
+  ubicarEstrellas();
   cielo.setAttribute('aria-label', altares.length
     ? `Cielo estrellado con ${altares.length} altares ubicados. Selecciona una estrella para ver su nombre. Para ubicar un altar, elígelo en el menú, pulsa Elegir un punto y haz clic en el cielo.`
     : 'Cielo estrellado sin altares ubicados todavía. Para ubicar un altar, elígelo en el menú, pulsa Elegir un punto y haz clic en el cielo.');
