@@ -1420,6 +1420,18 @@ img { display: block; max-width: 100%; }
   justify-content: flex-end;
   margin: 0;
 }
+/* Las flechas van a la derecha del título, solo donde hay un mouse o un trackpad. */
+#d-explorar-altar .vitrina-flechas { display: none; }
+@media (any-pointer: fine) {
+  #d-explorar-altar .vitrina-flechas {
+    display: flex;
+    grid-column: -2 / -1;
+    grid-row: 1;
+    justify-self: end;
+    gap: .75rem;
+  }
+}
+.vitrina-flechas [aria-disabled="true"] { opacity: .35; cursor: default; }
 #d-explorar-altar .vitrina,
 #d-explorar-altar .vitrina-vacia { grid-column: 1 / -1; }
 #d-explorar-altar .vitrina {
@@ -1501,6 +1513,11 @@ img { display: block; max-width: 100%; }
 #d-explorar-altar .mensajes-hijo-contenido { gap: var(--paso-largo); }
 #d-explorar-altar .mensaje-hijo-formulario { gap: var(--paso); }
 #d-explorar-altar .mensajes-hijo-desliza { margin-top: calc(var(--paso) - var(--paso-largo)); }
+/* Con mouse, las flechas van centradas bajo los mensajes y reemplazan el aviso de deslizar. */
+#d-explorar-altar .mensajes-hijo-flechas { justify-content: center; margin-top: calc(var(--paso) - var(--paso-largo)); }
+@media (any-pointer: fine) {
+  #d-explorar-altar .mensajes-hijo-desliza { display: none; }
+}
 
 .archivo { padding-top: 2.5rem; }
 .archivo-titulo { margin: 0 0 1.25rem; text-align: center; }
@@ -1794,6 +1811,13 @@ img { display: block; max-width: 100%; }
 .vitrina[data-cantidad="1"] { justify-content: center; }
 .vitrina[data-cantidad="2"] { justify-content: center; }
 .vitrina::-webkit-scrollbar { display: none; }
+/* Con mouse, los recuerdos y los mensajes se toman y se arrastran (ver hacerDeslizable en app.js).
+   Mientras se arrastran no se ajustan a cada pieza ni se selecciona el texto. */
+@media (any-pointer: fine) {
+  .deslizable { cursor: grab; }
+}
+.deslizable.arrastrando { scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+.deslizable.arrastrando, .deslizable.arrastrando * { cursor: grabbing; }
 .pieza {
   position: relative;
   display: flex;

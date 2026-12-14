@@ -263,6 +263,12 @@
 
           <section class="archivo" id="explorar-perfil-archivo" hidden>
             <h2 class="archivo-titulo">Relicario</h2>
+            <!-- Flechas para pasar los recuerdos con un mouse; en celulares se deslizan con el dedo. -->
+            <div class="objeto-nav vitrina-flechas" id="explorar-vitrina-flechas" hidden>
+              <button class="btn-icono" type="button" data-paso="-1" aria-label="Recuerdo anterior"><svg><use href="#u-izq"/></svg></button>
+              <span data-campo="posicion" aria-live="polite"></span>
+              <button class="btn-icono" type="button" data-paso="1" aria-label="Recuerdo siguiente"><svg><use href="#u-der"/></svg></button>
+            </div>
             <div class="vitrina" id="explorar-vitrina"></div>
             <div class="vacio vitrina-vacia" id="explorar-vitrina-vacia" hidden>
               <p>Aún no hay recuerdos compartidos para este altar.</p>
@@ -289,6 +295,12 @@
               <p class="mensaje-hijo-estado" id="mensaje-publico-estado" role="status" aria-live="polite"></p>
             </form>
             <div class="mensajes-hijo-lista" id="mensajes-publicos-lista" aria-live="polite" aria-relevant="additions text" hidden></div>
+            <!-- Con mouse se ven las flechas; en celulares, el aviso para deslizar con el dedo. -->
+            <div class="objeto-nav vitrina-flechas mensajes-hijo-flechas" id="mensajes-publicos-flechas" hidden>
+              <button class="btn-icono" type="button" data-paso="-1" aria-label="Mensaje anterior"><svg><use href="#u-izq"/></svg></button>
+              <span data-campo="posicion" aria-live="polite"></span>
+              <button class="btn-icono" type="button" data-paso="1" aria-label="Mensaje siguiente"><svg><use href="#u-der"/></svg></button>
+            </div>
             <p class="mensajes-hijo-desliza" id="mensajes-publicos-desliza" hidden>Desliza para leer más mensajes</p>
           </div>
         </section>

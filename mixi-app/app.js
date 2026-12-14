@@ -827,6 +827,8 @@ function pintarFichaExplorada(perfil, nombre, aviso, propio) {
     }));
     vitrina.hidden = objetos.length === 0;
     vacio.hidden = objetos.length > 0;
+    // Cada altar se abre en su primer recuerdo, no donde quedó el anterior.
+    requestAnimationFrame(() => { vitrina.scrollLeft = 0; });
   } else {
     vitrina.replaceChildren();
     vitrina.hidden = true;
@@ -1054,7 +1056,11 @@ function pintarMensajesPublicos(mensajes) {
     }
     return item;
   }));
+  // La lista está oculta cuando se acaba de abrir un altar: se parte por el primer mensaje, no
+  // donde quedó el altar anterior. Al publicar o eliminar uno se conserva el lugar.
+  const recienAbierto = lista.hidden;
   lista.hidden = mensajes.length === 0;
+  if (recienAbierto) lista.scrollLeft = 0;
   // Se leen de a uno deslizando hacia el lado; el aviso solo aparece si hay más de uno.
   $('#mensajes-publicos-desliza').hidden = mensajes.length < 2;
 }
@@ -1601,6 +1607,101 @@ $('#foto-objeto').addEventListener('change', async e => {
     e.target.value = '';
   });
 });
+
+// ---------- Deslizar las listas con mouse ----------
+// Los recuerdos y los mensajes se recorren hacia el lado. Con el dedo o el trackpad eso lo hace el
+// navegador, pero un mouse con rueda solo baja y sube: aquí se pueden tomar y arrastrar, y si la
+// lista tiene flechas, también avanzar de a uno.
+function hacerDeslizable(lista, flechas) {
+  let inicio = null, arrastrando = false, destino = null, espera;
+  const puntos = () => [...lista.children].map(el => el.offsetLeft - lista.firstElementChild.offsetLeft);
+  const masCercano = () => puntos().reduce((mejor, x, i, todos) =>
+    Math.abs(x - lista.scrollLeft) < Math.abs(todos[mejor] - lista.scrollLeft) ? i : mejor, 0);
+
+  function actualizar() {
+    const total = lista.children.length;
+    lista.classList.toggle('deslizable', lista.scrollWidth > lista.clientWidth + 1);
+    if (!flechas) return;
+    flechas.hidden = total < 2;
+    if (total < 2) return;
+    const i = destino ?? masCercano();
+    $('[data-campo="posicion"]', flechas).textContent = texto('posicion', { n: i + 1, total });
+    // aria-disabled en vez de disabled: así la flecha no pierde el foco del teclado al llegar al final.
+    $('[data-paso="-1"]', flechas).setAttribute('aria-disabled', String(i === 0));
+    $('[data-paso="1"]', flechas).setAttribute('aria-disabled', String(i === total - 1));
+  }
+  // Al detenerse la lista se devuelve el ajuste a cada recuerdo, que se suelta mientras se arrastra.
+  function esperarQuietud() {
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      if (arrastrando) return;
+      destino = null;
+      lista.classList.remove('arrastrando');
+      actualizar();
+    }, 150);
+  }
+  function irA(i) {
+    destino = i;
+    lista.scrollTo({ left: puntos()[i], behavior: movimientoReducido.matches ? 'instant' : 'smooth' });
+    actualizar();
+    esperarQuietud();
+  }
+
+  lista.addEventListener('scroll', () => { actualizar(); esperarQuietud(); }, { passive: true });
+  new ResizeObserver(actualizar).observe(lista);
+  new MutationObserver(() => { destino = null; actualizar(); }).observe(lista, { childList: true });
+  flechas?.addEventListener('click', e => {
+    const paso = Number(e.target.closest('[data-paso]')?.dataset.paso);
+    if (!paso) return;
+    const i = (destino ?? masCercano()) + paso;
+    if (i >= 0 && i < lista.children.length) irA(i);
+  });
+
+  // Sin esto el navegador arrastraría la foto o el enlace en vez de la lista.
+  lista.addEventListener('dragstart', e => e.preventDefault());
+  lista.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !lista.classList.contains('deslizable')) return;
+    if (e.target.closest('video[controls]')) return; // la barra del video también se arrastra
+    inicio = { x: e.clientX, y: e.clientY, scroll: lista.scrollLeft };
+  });
+  lista.addEventListener('pointermove', e => {
+    if (!inicio) return;
+    if (!(e.buttons & 1)) return soltar();
+    const dx = e.clientX - inicio.x;
+    if (!arrastrando) {
+      // Un temblor de la mano sigue siendo un clic, y un gesto vertical no mueve la lista.
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - inicio.y)) return;
+      arrastrando = true;
+      destino = null;
+      lista.setPointerCapture(e.pointerId);
+      lista.classList.add('arrastrando');
+      getSelection().removeAllRanges();
+    }
+    lista.scrollLeft = inicio.scroll - dx;
+  });
+  function soltar() {
+    if (arrastrando) {
+      arrastrando = false;
+      // El clic que sigue al arrastre no debe abrir el recuerdo ni cerrar la ventana.
+      const anular = e => { e.preventDefault(); e.stopPropagation(); };
+      document.addEventListener('click', anular, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', anular, { capture: true }));
+      // Se sigue hasta el recuerdo siguiente en el sentido del arrastre; si fue corto, se vuelve.
+      const avance = lista.scrollLeft - inicio.scroll, todos = puntos();
+      let i = masCercano();
+      if (avance > 40) i = todos.findIndex(x => x >= lista.scrollLeft - 1);
+      if (avance < -40) i = todos.findLastIndex(x => x <= lista.scrollLeft + 1);
+      irA(i < 0 ? masCercano() : i);
+    }
+    inicio = null;
+  }
+  lista.addEventListener('pointerup', soltar);
+  lista.addEventListener('pointercancel', soltar);
+  actualizar();
+}
+hacerDeslizable($('#explorar-vitrina'), $('#explorar-vitrina-flechas'));
+hacerDeslizable($('#mensajes-publicos-lista'), $('#mensajes-publicos-flechas'));
+hacerDeslizable($('#vitrina'));
 
 // ---------- Navegación ----------
 const ir = h => (location.hash === h ? render() : (location.hash = h));
