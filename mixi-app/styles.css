@@ -271,7 +271,9 @@ img { display: block; max-width: 100%; }
   border-top: 0;
   font-size: .82rem;
   color: #2b2b2b;
-  background: url("files/web_diseñoBotonesbajada.svg") center bottom / 100% 100% no-repeat;
+  /* cover: en pantallas muy anchas el banner es más alargado que la imagen, y con 100% 100%
+     el fondo quedaba cortado a los lados. */
+  background: url("files/web_diseñoBotonesbajada.svg") center bottom / cover no-repeat;
 }
 .pie > *, .pie > .btn-texto { font-size: clamp(.7rem, 1.5cqi, .82rem); }
 .pie p { margin: 0; }
