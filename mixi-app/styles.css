@@ -164,6 +164,18 @@ img { display: block; max-width: 100%; }
   transition: box-shadow .4s ease;
 }
 .barra.desplazada { box-shadow: 0 12px 28px -20px rgba(0, 0, 0, .6); }
+/* En iPhone, Safari deja transparente la franja de la hora y la batería, y la página se
+   veía pasar por encima de la barra. Este bloque extiende el blanco hacia arriba. */
+.barra::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 120px;
+  background: #fff;
+  pointer-events: none;
+}
 .marca {
   display: flex;
   align-items: center;
