@@ -341,6 +341,12 @@
 
         <!-- Vitrina: las piezas salen de <template id="t-pieza"> -->
         <div class="vitrina" id="vitrina"></div>
+        <!-- Flechas para pasar los recuerdos con un mouse; solo aparecen si no caben todos. -->
+        <div class="objeto-nav vitrina-flechas" id="vitrina-flechas" hidden>
+          <button class="btn-icono" type="button" data-paso="-1" aria-label="Recuerdos anteriores"><svg><use href="#u-izq"/></svg></button>
+          <span data-campo="posicion" aria-live="polite"></span>
+          <button class="btn-icono" type="button" data-paso="1" aria-label="Recuerdos siguientes"><svg><use href="#u-der"/></svg></button>
+        </div>
 
         <div class="vacio vitrina-vacia" id="vacio">
           <p>Aún no hay recuerdos guardados. Puedes empezar por uno pequeño.</p>

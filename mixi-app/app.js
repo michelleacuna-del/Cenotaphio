@@ -1006,6 +1006,9 @@ function pintarPerfil() {
     return n;
   });
   vit.replaceChildren(...piezas);
+  // Otro altar parte por su primer recuerdo; al volver al mismo se conserva el lugar.
+  if (vit.dataset.altar !== p.id) vit.scrollLeft = 0;
+  vit.dataset.altar = p.id;
 }
 
 function configurarFormularioMensajesPublicos() {
@@ -1617,18 +1620,23 @@ function hacerDeslizable(lista, flechas) {
   const puntos = () => [...lista.children].map(el => el.offsetLeft - lista.firstElementChild.offsetLeft);
   const masCercano = () => puntos().reduce((mejor, x, i, todos) =>
     Math.abs(x - lista.scrollLeft) < Math.abs(todos[mejor] - lista.scrollLeft) ? i : mejor, 0);
+  // Hasta dónde se puede avanzar: en Mi altar se ven tres recuerdos a la vez, así que la lista
+  // termina antes de que el último llegue al borde. Es 0 si caben todos.
+  const ultimo = () => Math.max(0, puntos().findIndex(x => x >= lista.scrollWidth - lista.clientWidth - 1));
 
   function actualizar() {
-    const total = lista.children.length;
+    const total = lista.children.length, fin = ultimo(), visibles = total - fin;
     lista.classList.toggle('deslizable', lista.scrollWidth > lista.clientWidth + 1);
     if (!flechas) return;
-    flechas.hidden = total < 2;
-    if (total < 2) return;
+    flechas.hidden = fin === 0;
+    if (fin === 0) return;
     const i = destino ?? masCercano();
-    $('[data-campo="posicion"]', flechas).textContent = texto('posicion', { n: i + 1, total });
+    $('[data-campo="posicion"]', flechas).textContent = texto('posicion', {
+      n: visibles > 1 ? `${i + 1}–${i + visibles}` : i + 1, total
+    });
     // aria-disabled en vez de disabled: así la flecha no pierde el foco del teclado al llegar al final.
     $('[data-paso="-1"]', flechas).setAttribute('aria-disabled', String(i === 0));
-    $('[data-paso="1"]', flechas).setAttribute('aria-disabled', String(i === total - 1));
+    $('[data-paso="1"]', flechas).setAttribute('aria-disabled', String(i === fin));
   }
   // Al detenerse la lista se devuelve el ajuste a cada recuerdo, que se suelta mientras se arrastra.
   function esperarQuietud() {
@@ -1641,8 +1649,8 @@ function hacerDeslizable(lista, flechas) {
     }, 150);
   }
   function irA(i) {
-    destino = i;
-    lista.scrollTo({ left: puntos()[i], behavior: movimientoReducido.matches ? 'instant' : 'smooth' });
+    destino = Math.min(i, ultimo());
+    lista.scrollTo({ left: puntos()[destino], behavior: movimientoReducido.matches ? 'instant' : 'smooth' });
     actualizar();
     esperarQuietud();
   }
@@ -1654,7 +1662,7 @@ function hacerDeslizable(lista, flechas) {
     const paso = Number(e.target.closest('[data-paso]')?.dataset.paso);
     if (!paso) return;
     const i = (destino ?? masCercano()) + paso;
-    if (i >= 0 && i < lista.children.length) irA(i);
+    if (i >= 0 && i <= ultimo()) irA(i);
   });
 
   // Sin esto el navegador arrastraría la foto o el enlace en vez de la lista.
@@ -1701,7 +1709,7 @@ function hacerDeslizable(lista, flechas) {
 }
 hacerDeslizable($('#explorar-vitrina'), $('#explorar-vitrina-flechas'));
 hacerDeslizable($('#mensajes-publicos-lista'), $('#mensajes-publicos-flechas'));
-hacerDeslizable($('#vitrina'));
+hacerDeslizable($('#vitrina'), $('#vitrina-flechas'));
 
 // ---------- Navegación ----------
 const ir = h => (location.hash === h ? render() : (location.hash = h));

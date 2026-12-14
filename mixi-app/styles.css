@@ -1420,17 +1420,14 @@ img { display: block; max-width: 100%; }
   justify-content: flex-end;
   margin: 0;
 }
-/* Las flechas van a la derecha del título, solo donde hay un mouse o un trackpad. */
-#d-explorar-altar .vitrina-flechas { display: none; }
+/* Las flechas para pasar recuerdos y mensajes solo se ven donde hay un mouse o un trackpad. */
+.objeto-nav.vitrina-flechas { display: none; gap: .75rem; }
 @media (any-pointer: fine) {
-  #d-explorar-altar .vitrina-flechas {
-    display: flex;
-    grid-column: -2 / -1;
-    grid-row: 1;
-    justify-self: end;
-    gap: .75rem;
-  }
+  .objeto-nav.vitrina-flechas { display: flex; }
 }
+/* En el cielo van a la derecha del título; en Mi altar, centradas bajo los recuerdos. */
+#d-explorar-altar .vitrina-flechas { grid-column: -2 / -1; grid-row: 1; justify-self: end; }
+[data-vista="perfil"] .vitrina-flechas { justify-content: center; margin-top: .5rem; }
 .vitrina-flechas [aria-disabled="true"] { opacity: .35; cursor: default; }
 #d-explorar-altar .vitrina,
 #d-explorar-altar .vitrina-vacia { grid-column: 1 / -1; }
